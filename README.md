@@ -1,1329 +1,1928 @@
-# Amir-game
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>رحلة بطل رمضان - لعبة تفاعلية للأطفال</title>
-    <!-- تحميل خط عربي جميل ومناسب للأطفال -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet">
-    <!-- Tailwind CSS لتنسيق البطاقات والأزرار بسرعة وأناقة -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        * {
-            box-sizing: border-box;
-            user-select: none;
-            -webkit-user-select: none;
-            touch-action: manipulation;
-        }
-        body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            font-family: 'Cairo', sans-serif;
-            background-color: #090d24;
-        }
-        #game-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            height: 100dvh;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
-        /* تأثير نبض لطيف للأزرار التفاعلية */
-        @keyframes floatPulse {
-            0%, 100% { transform: translateY(0px) scale(1); }
-            50% { transform: translateY(-4px) scale(1.03); }
-        }
-        .btn-bounce {
-            animation: floatPulse 2.2s infinite ease-in-out;
-        }
-        /* تصميم أزرار اللمس للجوال */
-        .touch-btn {
-            background: rgba(255, 255, 255, 0.16);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            border: 2px solid rgba(251, 191, 36, 0.55);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.25);
-            transition: transform 0.08s ease, background 0.1s ease;
-        }
-        .touch-btn:active, .touch-btn.pressed {
-            transform: scale(0.92);
-            background: rgba(251, 191, 36, 0.38);
-            border-color: #fde047;
-        }
-        /* شريط التقدم العلوي */
-        .stage-pill {
-            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        /* نافذة البطاقة التعليمية */
-        .modal-backdrop {
-            background: rgba(7, 11, 30, 0.78);
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
-        }
-        .card-pop {
-            animation: popIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-        @keyframes popIn {
-            0% { opacity: 0; transform: scale(0.85) translateY(20px); }
-            100% { opacity: 1; transform: scale(1) translateY(0); }
-        }
-    </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>رحلة بطل رمضان الكبرى</title>
+<style>
+  :root {
+    --bg-dark: #070d24;
+    --bg-mid: #101c44;
+    --gold: #ffd166;
+    --gold-deep: #e09f1f;
+    --teal: #2ec4b6;
+    --coral: #ff595e;
+    --purple: #7b2cbf;
+    --card-bg: rgba(14, 24, 58, 0.94);
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at top, #17285e 0%, #091029 65%, #050816 100%);
+    color: var(--text);
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  #app {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top HUD */
+  #hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(7, 13, 36, 0.88);
+    border-bottom: 1px solid rgba(255, 209, 102, 0.25);
+    z-index: 20;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .badge.gold {
+    border-color: rgba(255, 209, 102, 0.5);
+    color: var(--gold);
+  }
+
+  .btn {
+    border: none;
+    border-radius: 12px;
+    padding: 7px 13px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.15s ease, filter 0.15s ease;
+    color: #091029;
+    background: linear-gradient(135deg, #ffe08a, #f59e0b);
+    box-shadow: 0 3px 10px rgba(245, 158, 11, 0.3);
+  }
+
+  .btn:hover { filter: brightness(1.06); }
+  .btn:active { transform: scale(0.96); }
+
+  .btn.secondary {
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--text);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: none;
+  }
+
+  .btn.teal {
+    background: linear-gradient(135deg, #5eead4, #14b8a6);
+    color: #052024;
+    box-shadow: 0 3px 10px rgba(20, 184, 166, 0.3);
+  }
+
+  .btn.purple {
+    background: linear-gradient(135deg, #c084fc, #7e22ce);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(126, 34, 206, 0.35);
+  }
+
+  /* Main Stage Area */
+  #stage-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Interactive Mini-Stage Overlay (for Observatory, Market, Village, Finale) */
+  #miniStage {
+    display: none;
+    position: absolute;
+    inset: 0;
+    padding: 16px;
+    overflow-y: auto;
+    background: linear-gradient(180deg, rgba(11, 20, 49, 0.96) 0%, rgba(6, 11, 28, 0.98) 100%);
+    z-index: 15;
+  }
+
+  #miniStage.active {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  .panel {
+    width: 100%;
+    max-width: 820px;
+    background: var(--card-bg);
+    border: 1.5px solid rgba(255, 209, 102, 0.35);
+    border-radius: 22px;
+    padding: 20px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    margin: auto 0;
+  }
+
+  .panel-title {
+    margin: 0 0 6px;
+    font-size: 22px;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-sub {
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+  }
+
+  .choice-card {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    padding: 14px;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    text-align: right;
+  }
+
+  .choice-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--gold);
+    background: rgba(255, 209, 102, 0.1);
+  }
+
+  .choice-card.selected {
+    border-color: var(--teal);
+    background: rgba(46, 196, 182, 0.16);
+  }
+
+  .choice-card .icon {
+    font-size: 28px;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .choice-card .title {
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 4px;
+    color: #fff;
+  }
+
+  .choice-card .desc {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  /* Maze Grid for Village Neighbor Delivery */
+  .maze-board {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    max-width: 380px;
+    margin: 12px auto;
+    background: rgba(0,0,0,0.35);
+    padding: 8px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  .maze-cell {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    background: rgba(255,255,255,0.06);
+  }
+
+  .maze-cell.wall {
+    background: #334155;
+  }
+
+  .maze-cell.goal {
+    background: rgba(46, 196, 182, 0.25);
+    border: 1px dashed var(--teal);
+  }
+
+  /* Touch Controls for Mobile / Tablet */
+  #touchControls {
+    display: none;
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 12;
+  }
+
+  #touchControls.visible {
+    display: flex;
+  }
+
+  .touch-pad {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .touch-btn {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    background: rgba(15, 26, 62, 0.78);
+    color: #fff;
+    font-size: 22px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(6px);
+  }
+
+  .touch-btn:active {
+    background: rgba(255, 209, 102, 0.35);
+    transform: scale(0.94);
+  }
+
+  /* Modal (Info Cards, Questions, Start Menu, Album, Certificate) */
+  #modalOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 8, 20, 0.82);
+    backdrop-filter: blur(5px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 40;
+    overflow-y: auto;
+  }
+
+  #modalOverlay.open {
+    display: flex;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-width: 620px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: linear-gradient(160deg, #13214f 0%, #09112b 100%);
+    border: 2px solid rgba(255, 209, 102, 0.55);
+    border-radius: 24px;
+    padding: 22px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    animation: popIn 0.2s ease-out;
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.94); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .modal-tag {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 209, 102, 0.16);
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .modal-title {
+    margin: 0 0 10px;
+    font-size: 21px;
+    color: #fff;
+  }
+
+  .modal-body {
+    font-size: 15px;
+    line-height: 1.75;
+    color: #e2e8f0;
+    margin-bottom: 16px;
+  }
+
+  .quote-box {
+    background: rgba(255, 209, 102, 0.1);
+    border-right: 4px solid var(--gold);
+    padding: 12px 14px;
+    border-radius: 12px;
+    margin: 12px 0;
+    color: #fef3c7;
+    font-weight: 700;
+  }
+
+  .option-btn {
+    width: 100%;
+    text-align: right;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    border-radius: 14px;
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .option-btn:hover {
+    border-color: var(--gold);
+    background: rgba(255, 209, 102, 0.14);
+  }
+
+  .option-btn.correct {
+    border-color: #22c55e;
+    background: rgba(34, 197, 94, 0.25);
+  }
+
+  .option-btn.wrong {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.25);
+  }
+
+  .feedback-text {
+    min-height: 22px;
+    font-size: 13.5px;
+    font-weight: 700;
+    margin: 8px 0 12px;
+  }
+
+  .album-item {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 209, 102, 0.25);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+
+  .album-item.locked {
+    opacity: 0.45;
+    border-style: dashed;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(16, 185, 129, 0.95);
+    color: #042018;
+    font-weight: 800;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .toast.show { opacity: 1; }
+</style>
 </head>
 <body>
+<div id="app">
+  <!-- Top Bar HUD -->
+  <header id="hud">
+    <div class="hud-group">
+      <span class="badge gold" id="hudStage">المرحلة 1/6</span>
+      <span class="badge" id="hudHearts">❤️❤️❤️</span>
+      <span class="badge gold" id="hudStars">⭐ 0</span>
+      <span class="badge" id="hudCards">🃏 0</span>
+      <span class="badge" id="hudTimer">⏱️ 00:00</span>
+    </div>
+    <div class="hud-group">
+      <button class="btn purple" id="btnAlbum">ألبوم البطاقات</button>
+      <button class="btn secondary" id="btnSound">🔊 الصوت</button>
+      <button class="btn secondary" id="btnMenu">القائمة</button>
+    </div>
+  </header>
 
-<div id="game-container">
-    <!-- الشريط العلوي: شريط المراحل + زر الصوت + تلميح المهمة الحالية -->
-    <header class="absolute top-0 left-0 right-0 z-20 p-2 sm:p-3 pointer-events-none flex flex-col gap-2">
-        <div class="flex items-center justify-between gap-2 max-w-4xl mx-auto w-full">
-            <!-- شريط المراحل الخمس -->
-            <div class="flex items-center gap-1 sm:gap-2 bg-slate-900/80 border border-amber-400/40 rounded-full px-2.5 py-1.5 shadow-lg pointer-events-auto overflow-x-auto max-w-[82vw]">
-                <div id="step-1" class="stage-pill flex items-center gap-1 px-2 py-0.5 rounded-full text-xs sm:text-sm font-bold bg-amber-400 text-slate-950">
-                    <span>🌙</span><span class="hidden sm:inline">القمر</span>
-                </div>
-                <span class="text-amber-400/60 text-xs">←</span>
-                <div id="step-2" class="stage-pill flex items-center gap-1 px-2 py-0.5 rounded-full text-xs sm:text-sm font-bold text-slate-300">
-                    <span>🪢</span><span class="hidden sm:inline">الحبل</span>
-                </div>
-                <span class="text-amber-400/60 text-xs">←</span>
-                <div id="step-3" class="stage-pill flex items-center gap-1 px-2 py-0.5 rounded-full text-xs sm:text-sm font-bold text-slate-300">
-                    <span>🌴</span><span class="hidden sm:inline">الإفطار</span>
-                </div>
-                <span class="text-amber-400/60 text-xs">←</span>
-                <div id="step-4" class="stage-pill flex items-center gap-1 px-2 py-0.5 rounded-full text-xs sm:text-sm font-bold text-slate-300">
-                    <span>⚡</span><span class="hidden sm:inline">التحدي</span>
-                </div>
-                <span class="text-amber-400/60 text-xs">←</span>
-                <div id="step-5" class="stage-pill flex items-center gap-1 px-2 py-0.5 rounded-full text-xs sm:text-sm font-bold text-slate-300">
-                    <span>✨</span><span class="hidden sm:inline">ليلة القدر</span>
-                </div>
-            </div>
-
-            <!-- عداد النجوم + زر كتم/تشغيل الصوت -->
-            <div class="flex items-center gap-2 pointer-events-auto">
-                <div class="bg-slate-900/85 border border-amber-400/40 text-amber-300 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1">
-                    <span>⭐</span>
-                    <span id="star-count">0</span>
-                </div>
-                <button id="sound-toggle" aria-label="تبديل الصوت" class="bg-slate-900/85 hover:bg-slate-800 border border-amber-400/40 text-amber-300 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shadow-lg transition active:scale-90">
-                    <span id="sound-icon" class="text-base sm:text-lg">🔊</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- شريط المهمة الحالية -->
-        <div class="max-w-xl mx-auto w-full flex justify-center">
-            <div id="mission-banner" class="bg-indigo-950/85 border border-amber-300/40 text-amber-100 text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full shadow-md text-center backdrop-blur-sm">
-                امشِ نحو منصة القفز المضيئة واقفز إلى القمر! 🌙
-            </div>
-        </div>
-    </header>
-
-    <!-- منطقة الرسم الرئيسية للعبة -->
+  <!-- Main Game Viewport -->
+  <main id="stage-wrap">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- شاشة البداية الترحيبية -->
-    <div id="start-screen" class="modal-backdrop absolute inset-0 z-30 flex items-center justify-center p-4">
-        <div class="card-pop bg-gradient-to-b from-indigo-950 via-slate-900 to-indigo-950 border-2 border-amber-400/70 rounded-3xl max-w-md w-full p-6 sm:p-7 text-center shadow-2xl relative overflow-hidden">
-            <div class="text-5xl sm:text-6xl mb-3">🌙✨🕌</div>
-            <h1 class="text-2xl sm:text-3xl font-black text-amber-300 mb-2">رحلة بطل رمضان</h1>
-            <p class="text-slate-200 text-sm sm:text-base leading-relaxed mb-5">
-                مغامرة ممتعة ومفيدة للأطفال! اقفز إلى القمر، انزل بالحبل إلى الأرض، تناول تمرة الإفطار، وتجاوز تحديات مبطلات الصيام حتى تصل إلى ليلة القدر!
-            </p>
-            <div class="bg-slate-800/70 rounded-2xl p-3 mb-5 text-xs sm:text-sm text-amber-200 border border-amber-400/25">
-                <p class="font-bold mb-1">طريقة اللعب:</p>
-                <p>📱 <strong>الجوال:</strong> استخدم أزرار اللمس أسفل الشاشة</p>
-                <p>💻 <strong>الكمبيوتر:</strong> الأسهم للحركة + مسطرة المسافة (Space) للقفز</p>
-            </div>
-            <button id="start-btn" class="btn-bounce w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-lg sm:text-xl shadow-lg shadow-amber-500/30 cursor-pointer">
-                ابدأ المغامرة الآن 🚀
-            </button>
-        </div>
-    </div>
+    <!-- Interactive Mini-Stage Overlay -->
+    <section id="miniStage"></section>
 
-    <!-- نافذة البطاقات التعليمية والمعلومات الرمضانية -->
-    <div id="info-modal" class="modal-backdrop hidden absolute inset-0 z-30 flex items-center justify-center p-4">
-        <div class="card-pop bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 border-2 border-amber-400 rounded-3xl max-w-lg w-full p-5 sm:p-7 text-center shadow-2xl relative">
-            <div id="modal-badge" class="inline-block bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs sm:text-sm font-extrabold px-3.5 py-1 rounded-full mb-3">
-                معلومة رمضانية
-            </div>
-            <div id="modal-emoji" class="text-5xl sm:text-6xl mb-2">🌙</div>
-            <h2 id="modal-title" class="text-xl sm:text-2xl font-black text-amber-300 mb-3">
-                عنوان البطاقة
-            </h2>
-            <!-- صندوق الآية أو الدعاء إن وجد -->
-            <div id="modal-verse-box" class="hidden bg-amber-400/15 border border-amber-300/40 rounded-2xl p-3.5 mb-3">
-                <p id="modal-verse" class="text-amber-200 font-extrabold text-base sm:text-lg leading-relaxed"></p>
-            </div>
-            <p id="modal-body" class="text-slate-100 text-sm sm:text-base leading-relaxed mb-6 font-medium">
-                نص المعلومة هنا
-            </p>
-            <button id="modal-action-btn" class="btn-bounce w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-black text-base sm:text-lg shadow-lg shadow-emerald-500/25 cursor-pointer">
-                متابعة الرحلة ✨
-            </button>
-        </div>
+    <!-- Mobile / Touch Controls -->
+    <div id="touchControls">
+      <div class="touch-pad">
+        <button class="touch-btn" id="btnLeft">◀</button>
+        <button class="touch-btn" id="btnRight">▶</button>
+      </div>
+      <div class="touch-pad">
+        <button class="touch-btn" id="btnJump">⬆</button>
+      </div>
     </div>
+  </main>
 
-    <!-- أزرار التحكم باللمس للجوال والأجهزة اللوحية (تظهر دائماً لسهولة الاستخدام) -->
-    <div id="touch-controls" class="absolute bottom-3 left-3 right-3 z-20 flex items-end justify-between pointer-events-none max-w-5xl mx-auto">
-        <!-- أزرار الاتجاه يمين ويسار (مرتبة بشكل مريح للإبهام) -->
-        <div class="flex items-center gap-3 pointer-events-auto">
-            <button id="btn-right" aria-label="تحرك لليمين" class="touch-btn w-16 h-16 sm:w-18 sm:h-18 rounded-2xl flex items-center justify-center text-white text-2xl sm:text-3xl font-black">
-                ▶
-            </button>
-            <button id="btn-left" aria-label="تحرك لليسار" class="touch-btn w-16 h-16 sm:w-18 sm:h-18 rounded-2xl flex items-center justify-center text-white text-2xl sm:text-3xl font-black">
-                ◀
-            </button>
-        </div>
+  <!-- Modals -->
+  <div id="modalOverlay">
+    <div class="modal-box" id="modalBox"></div>
+  </div>
 
-        <!-- زر القفز / النزول / التفاعل -->
-        <div class="flex items-center gap-3 pointer-events-auto">
-            <button id="btn-jump" aria-label="اقفز" class="touch-btn px-5 h-16 sm:h-18 rounded-2xl flex items-center justify-center gap-2 text-amber-300 text-lg sm:text-xl font-black">
-                <span>اقفز</span>
-                <span class="text-2xl">⬆️</span>
-            </button>
-        </div>
-    </div>
+  <div class="toast" id="toast"></div>
 </div>
 
 <script>
-/**
- * لعبة رحلة بطل رمضان - ملف HTML متكامل
- * المراحل:
- * 1. المشي نحو منصة الانطلاق والقفز إلى القمر -> ترحيب برمضان + آية + معلومة.
- * 2. النزول بالحبل المضيء من القمر إلى الأرض -> معلومة الصيام والأذان والإفطار.
- * 3. التوجه لمائدة الإفطار وتناول التمرة -> دعاء الإفطار ومعلومة السنة.
- * 4. تحدي بأسلوب ألعاب المغامرات (Crash Style) لتجاوز/هزيمة 3 عوائق تمثل مبطلات الصيام ومفسداته.
- * 5. الوصول لبوابة نهاية الشهر الفضيل -> آية ليلة القدر والاحتفال بالفوز.
- */
+(() => {
+  const STORAGE_KEY = "ramadan_grand_adventure_v1";
 
-// ==================== 1. نظام الصوت التوليدي (Web Audio API) ====================
-class SoundFX {
-    constructor() {
-        this.ctx = null;
-        this.muted = false;
+  // ===================== SOUND ENGINE (Web Audio API) =====================
+  const Sound = (() => {
+    let ctx = null;
+    let enabled = true;
+
+    function ensureCtx() {
+      if (!ctx && (window.AudioContext || window.webkitAudioContext)) {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (ctx && ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
     }
 
-    init() {
-        if (!this.ctx) {
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            if (AudioContext) {
-                this.ctx = new AudioContext();
-            }
-        }
-        if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume();
-        }
+    function playTone(freq, dur = 0.14, type = "sine", vol = 0.12, delay = 0) {
+      if (!enabled) return;
+      ensureCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
     }
 
-    playTone(freq, type, duration, vol = 0.15, slideFreq = null) {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
-        if (slideFreq) {
-            osc.frequency.exponentialRampToValueAtTime(slideFreq, now + duration);
-        }
-
-        gain.gain.setValueAtTime(vol, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-
-        osc.start(now);
-        osc.stop(now + duration);
-    }
-
-    jump() {
-        this.playTone(280, 'sine', 0.22, 0.18, 620);
-    }
-
-    spring() {
-        this.playTone(220, 'triangle', 0.45, 0.22, 880);
-    }
-
-    collect() {
-        this.playTone(523.25, 'sine', 0.12, 0.16);
-        setTimeout(() => this.playTone(783.99, 'sine', 0.2, 0.16), 90);
-    }
-
-    stomp() {
-        this.playTone(180, 'square', 0.14, 0.15, 90);
-        setTimeout(() => this.playTone(587.33, 'sine', 0.22, 0.18), 100);
-    }
-
-    bump() {
-        this.playTone(160, 'sawtooth', 0.2, 0.14, 110);
-    }
-
-    cardOpen() {
-        const notes = [440, 554.37, 659.25];
-        notes.forEach((n, idx) => {
-            setTimeout(() => this.playTone(n, 'sine', 0.25, 0.14), idx * 75);
+    return {
+      toggle() {
+        enabled = !enabled;
+        if (enabled) playTone(660, 0.12, "triangle", 0.12);
+        return enabled;
+      },
+      isEnabled() { return enabled; },
+      jump() { playTone(380, 0.14, "sine", 0.12); playTone(560, 0.12, "sine", 0.09, 0.06); },
+      star() { playTone(740, 0.11, "triangle", 0.12); playTone(980, 0.16, "triangle", 0.12, 0.08); },
+      hit() { playTone(210, 0.22, "sawtooth", 0.12); playTone(145, 0.24, "sawtooth", 0.1, 0.09); },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+          playTone(n, 0.18, "triangle", 0.13, idx * 0.1);
         });
-    }
-
-    victory() {
-        const fanfare = [523.25, 659.25, 783.99, 1046.5];
-        fanfare.forEach((n, idx) => {
-            setTimeout(() => this.playTone(n, 'triangle', 0.35, 0.2), idx * 120);
-        });
-    }
-}
-
-const sfx = new SoundFX();
-
-// ==================== 2. تهيئة اللوحة والمتغيرات الأساسية ====================
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-
-let width = window.innerWidth;
-let height = window.innerHeight;
-
-function resizeCanvas() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
-}
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
-
-// حالة المدخلات (لوحة المفاتيح + اللمس)
-const keys = {
-    left: false,
-    right: false,
-    up: false,
-    down: false
-};
-
-// ==================== 3. المحتوى التعليمي والقصصي لكل مرحلة ====================
-const EDUCATIONAL_CARDS = {
-    moonWelcome: {
-        step: 1,
-        badge: 'المرحلة الأولى • أهلاً برمضان',
-        emoji: '🌙✨',
-        title: 'مرحباً بك في شهر رمضان المبارك!',
-        verse: '﴿ شَهْرُ رَمَضَانَ الَّذِي أُنزِلَ فِيهِ الْقُرْآنُ هُدًى لِّلنَّاسِ ﴾',
-        body: 'برؤية الهلال يبدأ أجمل شهور السنة! في رمضان نصوم لله، ونقرأ القرآن، ونتعلم الصبر ومساعدة الآخرين. هل أنت مستعد للنزول بالحبل إلى الأرض لنبدأ رحلة الصيام؟',
-        btnText: 'انزل بالحبل إلى الأرض 🪢'
-    },
-    earthFastingInfo: {
-        step: 2,
-        badge: 'المرحلة الثانية • وقت الصيام والإفطار',
-        emoji: '🕌🌅',
-        title: 'متى نصوم ومتى نفطر؟',
-        verse: '﴿ وَكُلُوا وَاشْرَبُوا حَتَّىٰ يَتَبَيَّنَ لَكُمُ الْخَيْطُ الْأَبْيَضُ مِنَ الْخَيْطِ الْأَسْوَدِ مِنَ الْفَجْرِ ۖ ثُمَّ أَتِمُّوا الصِّيَامَ إِلَى اللَّيْلِ ﴾',
-        body: 'نبدأ الصيام عند سماع أذان الفجر، ونمسك عن الطعام والشراب طوال النهار، وعندما يرتفع أذان المغرب يحين وقت الإفطار! ومن السُّنَّة أن نبدأ إفطارنا بتناول التمر والماء.',
-        btnText: 'هيا إلى مائدة الإفطار 🌴'
-    },
-    iftarDateDua: {
-        step: 3,
-        badge: 'المرحلة الثالثة • سُنة الإفطار والدعاء',
-        emoji: '🌴💧🤲',
-        title: 'أحسنت! تناولت التمرة وقلت الدعاء',
-        verse: '« ذَهَبَ الظَّمَأُ، وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ »',
-        body: 'كان النبي ﷺ يفطر على رُطَبات أو تمرات، ويدعو بهذا الدعاء الجميل عند الإفطار. الآن بعد أن استعدت نشاطك، استعد لتحدي المغامرة لتتجنب مبطلات الصيام!',
-        btnText: 'ابدأ تحدي الصيام ⚡'
-    },
-    challenge1: {
-        step: 4,
-        badge: 'تحدي الصيام (١ من ٣) • مبطلات الصيام',
-        emoji: '🍔🚫',
-        title: 'تجاوزت وحش الأكل والشرب في النهار!',
-        verse: '« مَنْ نَسِيَ وَهُوَ صَائِمٌ، فَأَكَلَ أَوْ شَرِبَ، فَلْيُتِمَّ صَوْمَهُ، فَإِنَّمَا أَطْعَمَهُ اللَّهُ وَسَقَاهُ »',
-        body: 'معلومة مهمة: الأكل أو الشرب عمداً في نهار رمضان يبطل الصيام. أما إذا أكل الصائم أو شرب ناسياً، فصيامه صحيح ويكمل صومه ولا شيء عليه!',
-        btnText: 'تابع التحدي الثاني 🏃‍♂️'
-    },
-    challenge2: {
-        step: 4,
-        badge: 'تحدي الصيام (٢ من ٣) • أخلاق الصائم',
-        emoji: '😤❄️',
-        title: 'تغلبت على وحش الغضب والكلام السيء!',
-        verse: '« فَإِذَا كَانَ يَوْمُ صَوْمِ أَحَدِكُمْ فَلَا يَرْفُثْ وَلَا يَصْخَبْ، فَإِنْ سَابَّهُ أَحَدٌ أَوْ قَاتَلَهُ فَلْيَقُلْ: إِنِّي امْرُؤٌ صَائِمٌ »',
-        body: 'الصيام ليس عن الطعام فقط، بل نصوم بألسنتنا وأخلاقنا! الصائم يحافظ على هدوئه، ولا يغضب أو يتلفظ بكلام سيء، ويقول بابتسامة: إني صائم.',
-        btnText: 'تابع التحدي الأخير ⚡'
-    },
-    challenge3: {
-        step: 4,
-        badge: 'تحدي الصيام (٣ من ٣) • استثمار الوقت',
-        emoji: '📱⏰',
-        title: 'هزمت وحش الكسل وتضييع الوقت!',
-        verse: '« اغْتَنِمْ خَمْسًا قَبْلَ خَمْسٍ: شَبَابَكَ قَبْلَ هَرَمِكَ... وَفَرَاغَكَ قَبْلَ شُغْلِكَ »',
-        body: 'وقت رمضان ثمين جداً! البطل الصائم لا يضيع نهاره وليله في الكسل أو الألعاب الطويلة، بل يوازن بين الصلاة، قراءة القرآن، مساعدة والديه، واللعب المفيد.',
-        btnText: 'انطلق نحو نهاية الشهر ✨'
-    },
-    finaleLaylatAlQadr: {
-        step: 5,
-        badge: 'المرحلة الخامسة • ختام الشهر وليلة القدر',
-        emoji: '🌟🕌🎉',
-        title: 'مبارك يا بطل! وصلت إلى ليلة القدر ونهاية الشهر',
-        verse: '﴿ لَيْلَةُ الْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ ﴾',
-        body: 'في العشر الأواخر من رمضان ليلة عظيمة هي ليلة القدر، العبادة فيها خير من عبادة ألف شهر! وهكذا أتممت رحلة رمضان بالعلم والعمل الصالح استعداداً لفرحة عيد الفطر المبارك.',
-        btnText: 'العب الرحلة مرة أخرى 🔄'
-    }
-};
-
-// ==================== 4. حالة اللعبة والعناصر ====================
-const gameState = {
-    started: false,
-    paused: false,
-    stage: 1, // 1: القمر، 2: الحبل، 3: الإفطار، 4: التحديات، 5: النهاية
-    stars: 0,
-    cameraX: 0,
-    worldWidth: 4600,
-    groundY: 0, // يُحسب ديناميكياً حسب ارتفاع الشاشة
-    ropeProgress: 0, // من 0 (عند القمر) إلى 1 (على الأرض)
-    descendingRope: false,
-    celebrationParticles: [],
-    floatingTexts: []
-};
-
-// شخصية الطفل البطل
-const player = {
-    x: 90,
-    y: 0,
-    w: 44,
-    h: 58,
-    vx: 0,
-    vy: 0,
-    speed: 5.2,
-    jumpPower: -13.5,
-    onGround: false,
-    facing: 1, // 1 يمين، -1 يسار
-    animFrame: 0,
-    invincibleTimer: 0
-};
-
-// مواقع المعالم الرئيسية في العالم
-let worldObjects = {};
-
-function setupWorld() {
-    gameState.groundY = Math.max(height - 135, height * 0.72);
-    const gY = gameState.groundY;
-
-    gameState.started = true;
-    gameState.paused = false;
-    gameState.stage = 1;
-    gameState.stars = 0;
-    gameState.cameraX = 0;
-    gameState.ropeProgress = 0;
-    gameState.descendingRope = false;
-    gameState.celebrationParticles = [];
-    gameState.floatingTexts = [];
-
-    player.x = 80;
-    player.y = gY - player.h;
-    player.vx = 0;
-    player.vy = 0;
-    player.onGround = true;
-    player.facing = 1;
-    player.invincibleTimer = 0;
-
-    // تعريف جميع عناصر المراحل الخمس
-    worldObjects = {
-        // المرحلة 1: منصة القفز + القمر الكبير
-        springPad: { x: 460, y: gY - 18, w: 68, h: 18, bounceAnim: 0 },
-        moon: { x: 640, y: Math.max(130, gY - 260), r: 62, reached: false },
-
-        // المرحلة 2: الحبل الممتد من القمر إلى الأرض
-        rope: { x: 640, topY: Math.max(190, gY - 200), bottomY: gY - player.h },
-
-        // المرحلة 3: مائدة الإفطار والتمرة
-        iftarTable: { x: 1120, y: gY - 46, w: 120, h: 46, eaten: false },
-
-        // نجوم تشجيعية قابلة للجمع في الطريق
-        collectibles: [
-            { x: 240, y: gY - 45, collected: false },
-            { x: 360, y: gY - 85, collected: false },
-            { x: 860, y: gY - 45, collected: false },
-            { x: 990, y: gY - 75, collected: false },
-            { x: 1450, y: gY - 90, collected: false },
-            { x: 2150, y: gY - 100, collected: false },
-            { x: 2850, y: gY - 95, collected: false },
-            { x: 3450, y: gY - 60, collected: false }
-        ],
-
-        // منصات صغيرة بأسلوب Crash Bandicoot في المرحلة 4
-        platforms: [
-            { x: 1560, y: gY - 75, w: 110, h: 18 },
-            { x: 2260, y: gY - 80, w: 110, h: 18 },
-            { x: 2960, y: gY - 75, w: 110, h: 18 }
-        ],
-
-        // المرحلة 4: الوحوش الكرتونية التي تمثل مبطلات ومفسدات الصيام
-        enemies: [
-            {
-                id: 'challenge1',
-                name: 'الأكل في النهار',
-                emoji: '🍔',
-                x: 1750,
-                startX: 1680,
-                endX: 1920,
-                y: gY - 52,
-                w: 52,
-                h: 52,
-                vx: 1.8,
-                defeated: false
-            },
-            {
-                id: 'challenge2',
-                name: 'الغضب والكلام السيء',
-                emoji: '😤',
-                x: 2460,
-                startX: 2380,
-                endX: 2640,
-                y: gY - 52,
-                w: 52,
-                h: 52,
-                vx: -2.1,
-                defeated: false
-            },
-            {
-                id: 'challenge3',
-                name: 'الكسل وتضييع الوقت',
-                emoji: '🦥',
-                x: 3160,
-                startX: 3080,
-                endX: 3340,
-                y: gY - 52,
-                w: 52,
-                h: 52,
-                vx: 2.3,
-                defeated: false
-            }
-        ],
-
-        // المرحلة 5: بوابة نهاية الشهر الفضيل وليلة القدر
-        finaleArch: { x: 3720, y: gY - 190, w: 160, h: 190, reached: false }
+      },
+      drum(high = false) {
+        playTone(high ? 320 : 150, 0.15, "sine", 0.22);
+      }
     };
+  })();
 
-    updateHUD();
-}
+  // ===================== QUESTION & KNOWLEDGE BANK =====================
+  const KNOWLEDGE_CARDS = [
+    {
+      id: "hilal_sighting",
+      stage: "المرحلة 1: مرصد الهلال",
+      title: "لماذا نراقب الهلال في رمضان؟",
+      quote: "«صُومُوا لِرُؤْيَتِهِ وَأَفْطِرُوا لِرُؤْيَتِهِ» — متفق عليه",
+      text: "الشهر الهجري يعتمد على القمر، ورؤية الهلال تعلن دخول شهر رمضان المبارك بكل فرحة واستعداد."
+    },
+    {
+      id: "hijri_calendar",
+      stage: "المرحلة 1: مرصد الهلال",
+      title: "لماذا يتغير موعد رمضان كل سنة؟",
+      text: "السنة الهجرية أقصر من السنة الميلادية بحوالي 11 يوماً، لذلك يزورنا رمضان في فصول مختلفة من السنة عبر الأعوام."
+    },
+    {
+      id: "ramadan_quran",
+      stage: "المرحلة 2: محطة القمر",
+      title: "شهر القرآن والرحمة",
+      quote: "«شَهْرُ رَمَضَانَ الَّذِي أُنزِلَ فِيهِ الْقُرْآنُ هُدًى لِّلنَّاسِ» — سورة البقرة: 185",
+      text: "في رمضان نكثر من قراءة القرآن وتدبر معانيه، وتُفتح أبواب الرحمة والخير."
+    },
+    {
+      id: "ramadan_gates",
+      stage: "المرحلة 2: محطة القمر",
+      title: "فضل الصيام في الحديث الشريف",
+      quote: "«إِذَا جَاءَ رَمَضَانُ فُتِّحَتْ أَبْوَابُ الْجَنَّةِ» — متفق عليه",
+      text: "الصيام يعوّدنا الصبر والأخلاق الجميلة، ويقرّبنا من الله بالطاعات."
+    },
+    {
+      id: "iftar_time",
+      stage: "المرحلة 3: سوق رمضان",
+      title: "متى يبدأ وقت الإفطار وعلى أي أساس؟",
+      text: "يبدأ الصيام من أذان الفجر الصادق وينتهي عند غروب الشمس وأذان المغرب؛ فنفطر مباشرة عند أذان المغرب."
+    },
+    {
+      id: "start_with_dates",
+      stage: "المرحلة 3: سوق رمضان",
+      title: "بماذا نبدأ الإفطار ولماذا؟",
+      quote: "كان النبي ﷺ يُفطر على رطبات أو تمرات، فإن لم يجد فحسوات من ماء.",
+      text: "التمر والماء يعطيان الجسم طاقة سريعة وسهلة ولطيفة بعد ساعات الصيام قبل تناول الوجبة الرئيسية."
+    },
+    {
+      id: "iftar_dua",
+      stage: "المرحلة 3: سوق رمضان",
+      title: "دعاء الإفطار بعد شرب الماء والتمر",
+      quote: "«ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ» — رواه أبو داود",
+      text: "نقول هذا الدعاء الجميل عند الإفطار اعترافاً بنعمة الله وشكرنا له على إتمام الصيام."
+    },
+    {
+      id: "fast_eating_drinking",
+      stage: "المرحلة 4: حارس الصيام",
+      title: "الأكل والشرب عمداً في نهار رمضان",
+      text: "الأكل أو الشرب عمداً أثناء الصيام يفسد الصوم؛ أما من أكل أو شرب ناسياً فصيامه صحيح ويتم صومه."
+    },
+    {
+      id: "fast_anger",
+      stage: "المرحلة 4: حارس الصيام",
+      title: "الغضب والخصام وقت الصيام",
+      quote: "«فَإِنْ سَابَّهُ أَحَدٌ أَوْ قَاتَلَهُ، فَلْيَقُلْ: إِنِّي امْرُؤٌ صَائِمٌ»",
+      text: "الصائم يحفظ لسانه وأخلاقه ولا يغضب أو يشتم؛ فالصيام جُنّة (وقاية) من الخصام والأذى."
+    },
+    {
+      id: "fast_laziness",
+      stage: "المرحلة 4: حارس الصيام",
+      title: "الكسل وتضييع الصلاة",
+      text: "الصيام لا يعني الكسل عن الصلاة أو واجباتنا اليومية، بل هو وقت للنشاط الطيب والالتزام."
+    },
+    {
+      id: "suhoor_blessing",
+      stage: "المرحلة 5: قرية الخير",
+      title: "بركة السحور قبل الفجر",
+      quote: "«تَسَحَّرُوا فَإِنَّ فِي السَّحُورِ بَرَكَةً» — متفق عليه",
+      text: "وجبة السحور تعين الصائم على النشاط والقوة خلال النهار، وفيها بركة وأجر."
+    },
+    {
+      id: "laylat_al_qadr",
+      stage: "المرحلة 6: ليلة القدر",
+      title: "ليلة القدر خير من ألف شهر",
+      quote: "«لَيْلَةُ الْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ * تَنَزَّلُ الْمَلَائِكَةُ وَالرُّوحُ فِيهَا» — سورة القدر",
+      text: "في العشر الأواخر من رمضان نتحرى ليلة القدر المباركة بالدعاء والقرآن والعمل الصالح، لتختم رحلتنا بالخير والعيد."
+    }
+  ];
 
-// ==================== 5. تحديث الواجهة والبطاقات ====================
-const starCountEl = document.getElementById('star-count');
-const missionBannerEl = document.getElementById('mission-banner');
-const infoModal = document.getElementById('info-modal');
-const modalBadge = document.getElementById('modal-badge');
-const modalEmoji = document.getElementById('modal-emoji');
-const modalTitle = document.getElementById('modal-title');
-const modalVerseBox = document.getElementById('modal-verse-box');
-const modalVerse = document.getElementById('modal-verse');
-const modalBody = document.getElementById('modal-body');
-const modalActionBtn = document.getElementById('modal-action-btn');
+  const QUESTION_BANK = [
+    {
+      q: "متى يبدأ وقت الإفطار للصائم؟",
+      opts: ["عند غروب الشمس وأذان المغرب", "عند أذان الظهر", "قبل أذان الفجر"],
+      ans: 0,
+      explain: "يبدأ الإفطار عند غروب الشمس وأذان المغرب بعد انتهاء وقت الصيام."
+    },
+    {
+      q: "ماذا يقول الصائم إذا نسي وأكل أو شرب في نهار رمضان؟",
+      opts: ["يتم صومه فالله أطعمه وسقاه", "يبطل صومه فوراً ويترك اللعب", "يأكل بقية اليوم"],
+      ans: 0,
+      explain: "من أكل أو شرب ناسياً فليتم صومه؛ فإنما أطعمه الله وسقاه."
+    },
+    {
+      q: "ما هو الدعاء المستحب عند الإفطار؟",
+      opts: ["ذهب الظمأ وابتلت العروق وثبت الأجر إن شاء الله", "سبحانك اللهم وبحمدك فقط", "الحمد لله الذي أطعمني هذا من غير حول مني"],
+      ans: 0,
+      explain: "هذا الدعاء ثابت عند الإفطار ويعبر عن زوال العطش وثبوت الأجر."
+    },
+    {
+      q: "إذا ضايقك أحد وأنت صائم، ما التصرف الأفضل؟",
+      opts: ["أتحلى بالهدوء وأقول: إني صائم", "أرد عليه بالغضب والصراخ", "أكسر ألعابي"],
+      ans: 0,
+      explain: "الصائم يضبط نفسه ويتحلى بالحلم والأخلاق الطيبة."
+    },
+    {
+      q: "في أي جزء من رمضان نتحرى ليلة القدر؟",
+      opts: ["في العشر الأواخر من رمضان", "في أول يوم من محرم", "في منتصف شوال"],
+      ans: 0,
+      explain: "تُلتمس ليلة القدر في العشر الأواخر من شهر رمضان المبارك."
+    },
+    {
+      q: "لماذا نبدأ الإفطار بالتمر والماء؟",
+      opts: ["لأنها سنة نبوية وتعطي طاقة خفيفة وسريعة", "لأنها لا تحتاج إلى مضغ أبداً", "لأنها تمنع شرب الماء لاحقاً"],
+      ans: 0,
+      explain: "البدء بالتمر والماء سنة ويمد الجسم بطاقة لطيفة بعد الصيام."
+    },
+    {
+      q: "ما الوجبة التي تُؤكل قبل الفجر وتُسمّى مباركة؟",
+      opts: ["السحور", "الغداء", "العشاء المبكر"],
+      ans: 0,
+      explain: "السحور وجبة مباركة تعين الصائم على صيام يومه بنشاط."
+    },
+    {
+      q: "كم مدة «ليلة القدر» كما ورد في القرآن الكريم؟",
+      opts: ["خير من ألف شهر", "عشر دقائق فقط", "ساعة واحدة"],
+      ans: 0,
+      explain: "قال تعالى: «لَيْلَةُ الْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ»."
+    }
+  ];
 
-let currentModalCallback = null;
+  // ===================== DEFAULT STATE & PERSISTENCE =====================
+  function createFreshState() {
+    return {
+      stage: 1, // 1..6
+      hearts: 3,
+      stars: 0,
+      cardsUnlocked: [],
+      elapsedSec: 0,
+      correctAnswers: 0,
+      checkpoint: 0, // for stage 4
+      marketDone: false,
+      marketBonusHearts: 0,
+      marketBonusStars: 0,
+      villageTasks: { prayer: false, maze: false, musaharati: false },
+      finaleKeys: 0
+    };
+  }
 
-function updateHUD() {
-    starCountEl.textContent = gameState.stars;
+  let state = loadState();
+  let lastQuestionIdx = -1;
 
-    // تحديث شريط المراحل الخمس
-    for (let i = 1; i <= 5; i++) {
-        const pill = document.getElementById(`step-${i}`);
-        if (i === gameState.stage) {
-            pill.className = 'stage-pill flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black bg-amber-400 text-slate-950 shadow';
-        } else if (i < gameState.stage) {
-            pill.className = 'stage-pill flex items-center gap-1 px-2 py-0.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-500/30 text-emerald-300 border border-emerald-400/40';
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createFreshState();
+      const parsed = JSON.parse(raw);
+      return { ...createFreshState(), ...parsed };
+    } catch {
+      return createFreshState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {}
+  }
+
+  function resetProgress() {
+    state = createFreshState();
+    saveState();
+  }
+
+  function unlockCard(cardId) {
+    if (!state.cardsUnlocked.includes(cardId)) {
+      state.cardsUnlocked.push(cardId);
+      state.stars += 2;
+      saveState();
+      updateHUD();
+      const card = KNOWLEDGE_CARDS.find(c => c.id === cardId);
+      if (card) showToast(`بطاقة جديدة في الألبوم: ${card.title}`);
+    }
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  // ===================== DOM REFERENCES =====================
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const miniStage = document.getElementById("miniStage");
+  const modalOverlay = document.getElementById("modalOverlay");
+  const modalBox = document.getElementById("modalBox");
+  const touchControls = document.getElementById("touchControls");
+
+  const hudStage = document.getElementById("hudStage");
+  const hudHearts = document.getElementById("hudHearts");
+  const hudStars = document.getElementById("hudStars");
+  const hudCards = document.getElementById("hudCards");
+  const hudTimer = document.getElementById("hudTimer");
+
+  const STAGE_NAMES = {
+    1: "المرحلة 1/6: مرصد الهلال",
+    2: "المرحلة 2/6: محطة القمر",
+    3: "المرحلة 3/6: سوق رمضان",
+    4: "المرحلة 4/6: حارس الصيام",
+    5: "المرحلة 5/6: قرية الخير",
+    6: "المرحلة 6/6: بوابة ليلة القدر"
+  };
+
+  function updateHUD() {
+    hudStage.textContent = STAGE_NAMES[state.stage] || `المرحلة ${state.stage}/6`;
+    const h = Math.max(0, Math.min(3, state.hearts));
+    hudHearts.textContent = "❤️".repeat(h) + "🖤".repeat(3 - h);
+    hudStars.textContent = `⭐ ${state.stars}`;
+    hudCards.textContent = `🃏 ${state.cardsUnlocked.length}/${KNOWLEDGE_CARDS.length}`;
+    const mins = String(Math.floor(state.elapsedSec / 60)).padStart(2, "0");
+    const secs = String(state.elapsedSec % 60).padStart(2, "0");
+    hudTimer.textContent = `⏱️ ${mins}:${secs}`;
+  }
+
+  // Timer tick every second when playing and no modal is open
+  setInterval(() => {
+    if (!modalOverlay.classList.contains("open") && state.stage >= 1 && state.stage <= 6) {
+      state.elapsedSec += 1;
+      saveState();
+      updateHUD();
+    }
+  }, 1000);
+
+  // ===================== MODAL & QUESTION ENGINE =====================
+  function openModal(html) {
+    modalBox.innerHTML = html;
+    modalOverlay.classList.add("open");
+  }
+
+  function closeModal() {
+    modalOverlay.classList.remove("open");
+    modalBox.innerHTML = "";
+  }
+
+  function showInfoCard(cardId, onDone) {
+    const card = KNOWLEDGE_CARDS.find(c => c.id === cardId);
+    if (!card) {
+      if (onDone) onDone();
+      return;
+    }
+    unlockCard(cardId);
+    Sound.star();
+    openModal(`
+      <span class="modal-tag">${card.stage} • بطاقة معلومة</span>
+      <h2 class="modal-title">${card.title}</h2>
+      <div class="modal-body">
+        <p style="margin-top:0;">${card.text}</p>
+        ${card.quote ? `<div class="quote-box">${card.quote}</div>` : ""}
+      </div>
+      <div class="modal-footer">
+        <button class="btn teal" id="btnCardContinue">متابعة الرحلة ◀</button>
+      </div>
+    `);
+    document.getElementById("btnCardContinue").onclick = () => {
+      closeModal();
+      if (onDone) onDone();
+    };
+  }
+
+  function askQuestion(onSuccess, onFail, customTitle = "سؤال تحدّي رمضاني") {
+    let idx = Math.floor(Math.random() * QUESTION_BANK.length);
+    if (idx === lastQuestionIdx) idx = (idx + 1) % QUESTION_BANK.length;
+    lastQuestionIdx = idx;
+    const item = QUESTION_BANK[idx];
+
+    openModal(`
+      <span class="modal-tag">تفكير واختيار</span>
+      <h2 class="modal-title">${customTitle}</h2>
+      <p class="modal-body" style="margin-bottom:10px;font-weight:700;">${item.q}</p>
+      <div id="qOptions">
+        ${item.opts.map((opt, i) => `
+          <button class="option-btn" data-idx="${i}">${opt}</button>
+        `).join("")}
+      </div>
+      <div class="feedback-text" id="qFeedback"></div>
+      <div class="modal-footer" id="qFooter"></div>
+    `);
+
+    const buttons = modalBox.querySelectorAll(".option-btn");
+    const feedback = document.getElementById("qFeedback");
+    const footer = document.getElementById("qFooter");
+
+    buttons.forEach(btn => {
+      btn.onclick = () => {
+        const chosen = Number(btn.dataset.idx);
+        buttons.forEach(b => (b.disabled = true));
+        if (chosen === item.ans) {
+          btn.classList.add("correct");
+          state.stars += 3;
+          state.correctAnswers += 1;
+          saveState();
+          updateHUD();
+          Sound.star();
+          feedback.style.color = "#4ade80";
+          feedback.textContent = `أحسنت! +3 نجوم — ${item.explain}`;
+          const nextBtn = document.createElement("button");
+          nextBtn.className = "btn teal";
+          nextBtn.textContent = "رائع، أكمل ◀";
+          nextBtn.onclick = () => {
+            closeModal();
+            if (onSuccess) onSuccess();
+          };
+          footer.appendChild(nextBtn);
         } else {
-            pill.className = 'stage-pill flex items-center gap-1 px-2 py-0.5 rounded-full text-xs sm:text-sm font-bold text-slate-400';
+          btn.classList.add("wrong");
+          buttons[item.ans].classList.add("correct");
+          Sound.hit();
+          feedback.style.color = "#f87171";
+          feedback.textContent = `ليست الإجابة الصحيحة — ${item.explain}`;
+          const retryBtn = document.createElement("button");
+          retryBtn.className = "btn secondary";
+          retryBtn.textContent = "متابعة";
+          retryBtn.onclick = () => {
+            closeModal();
+            if (onFail) onFail();
+          };
+          footer.appendChild(retryBtn);
         }
-    }
+      };
+    });
+  }
 
-    // تحديث نص المهمة العلوية
-    const missions = {
-        1: 'امشِ نحو منصة القفز المضيئة واقفز إلى القمر! 🌙',
-        2: 'انزل بالحبل الذهبي من القمر إلى أرض رمضان! 🪢',
-        3: 'تقدم نحو مائدة الإفطار لتناول التمرة والدعاء! 🌴',
-        4: 'اقفز فوق مبطلات الصيام لتتجاوزها وتتعلم أحكامها! ⚡',
-        5: 'تقدم نحو بوابة ليلة القدر المضيئة في نهاية الطريق! ✨'
+  function showAlbumModal() {
+    const itemsHtml = KNOWLEDGE_CARDS.map(card => {
+      const unlocked = state.cardsUnlocked.includes(card.id);
+      return `
+        <div class="album-item ${unlocked ? "" : "locked"}">
+          <div style="font-size:12px;color:var(--gold);font-weight:700;">${card.stage}</div>
+          <div style="font-size:15px;font-weight:800;margin:3px 0;">
+            ${unlocked ? "✨ " + card.title : "🔒 بطاقة لم تُفتح بعد"}
+          </div>
+          ${
+            unlocked
+              ? `<div style="font-size:13px;color:var(--muted);line-height:1.55;">${card.text}</div>
+                 ${card.quote ? `<div style="font-size:12.5px;color:#fde68a;margin-top:5px;">${card.quote}</div>` : ""}`
+              : `<div style="font-size:12.5px;color:var(--muted);">واصل التقدم في المراحل لفتح هذه المعلومة.</div>`
+          }
+        </div>
+      `;
+    }).join("");
+
+    openModal(`
+      <span class="modal-tag">سجل المعرفة</span>
+      <h2 class="modal-title">ألبوم بطاقات رمضان (${state.cardsUnlocked.length}/${KNOWLEDGE_CARDS.length})</h2>
+      <div class="modal-body" style="max-height:56vh;overflow-y:auto;padding-left:4px;">
+        ${itemsHtml}
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnCloseAlbum">إغلاق</button>
+      </div>
+    `);
+    document.getElementById("btnCloseAlbum").onclick = closeModal;
+  }
+
+  function showStartMenu() {
+    const hasSaved = state.stage > 1 || state.stars > 0 || state.cardsUnlocked.length > 0 || state.elapsedSec > 0;
+    openModal(`
+      <span class="modal-tag">أهلاً بكم في رحلة رمضان</span>
+      <h2 class="modal-title">🌙 رحلة بطل رمضان الكبرى</h2>
+      <div class="modal-body">
+        <div class="quote-box">
+          أنا زميلكم <strong>أمير المزيني</strong>، واليوم عندي لعبة وتحديات لرمضان!
+        </div>
+        <p style="margin-top:10px;">
+          رحلة ممتعة من <strong>6 مراحل</strong> تبدأ برصد الهلال، ثم القفز للقمر والنزول للحي الرمضاني، وتجهيز الإفطار، وتحدي حارس الصيام، وقرية الخير، وصولاً إلى ليلة القدر!
+        </p>
+        <p style="font-size:13.5px;color:var(--muted);margin-bottom:0;">
+          تُحفظ خطواتك ونجومك تلقائياً على هذا الجهاز لتكمل اللعب في أي وقت.
+        </p>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button class="btn secondary" id="btnNewGame">بدء مغامرة جديدة</button>
+        ${hasSaved ? `<button class="btn teal" id="btnResumeGame">إكمال المغامرة ◀</button>` : `<button class="btn" id="btnResumeGame">ابدأ اللعب الآن ◀</button>`}
+      </div>
+    `);
+
+    document.getElementById("btnNewGame").onclick = () => {
+      resetProgress();
+      updateHUD();
+      closeModal();
+      enterStage(1);
     };
-    missionBannerEl.textContent = missions[gameState.stage] || '';
-}
+    document.getElementById("btnResumeGame").onclick = () => {
+      closeModal();
+      enterStage(state.stage);
+    };
+  }
 
-function showCard(cardKey, onCloseCallback) {
-    const data = EDUCATIONAL_CARDS[cardKey];
-    if (!data) return;
+  // ===================== CANVAS PLATFORMER / ACTION ENGINE =====================
+  const keys = { left: false, right: false, jump: false };
+  let touchJumpPressed = false;
 
-    gameState.paused = true;
-    keys.left = false;
-    keys.right = false;
-    keys.up = false;
-
-    sfx.cardOpen();
-
-    modalBadge.textContent = data.badge;
-    modalEmoji.textContent = data.emoji;
-    modalTitle.textContent = data.title;
-
-    if (data.verse) {
-        modalVerseBox.classList.remove('hidden');
-        modalVerse.textContent = data.verse;
-    } else {
-        modalVerseBox.classList.add('hidden');
+  window.addEventListener("keydown", e => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
+    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+      if (!keys.jump) touchJumpPressed = true;
+      keys.jump = true;
     }
+  });
 
-    modalBody.textContent = data.body;
-    modalActionBtn.textContent = data.btnText;
+  window.addEventListener("keyup", e => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") keys.jump = false;
+  });
 
-    currentModalCallback = onCloseCallback;
-    infoModal.classList.remove('hidden');
-}
+  function bindHold(btnId, keyName) {
+    const el = document.getElementById(btnId);
+    const down = e => { e.preventDefault(); keys[keyName] = true; };
+    const up = e => { e.preventDefault(); keys[keyName] = false; };
+    el.addEventListener("touchstart", down, { passive: false });
+    el.addEventListener("touchend", up, { passive: false });
+    el.addEventListener("mousedown", down);
+    el.addEventListener("mouseup", up);
+    el.addEventListener("mouseleave", up);
+  }
+  bindHold("btnLeft", "left");
+  bindHold("btnRight", "right");
 
-modalActionBtn.addEventListener('click', () => {
-    infoModal.classList.add('hidden');
-    gameState.paused = false;
-    if (typeof currentModalCallback === 'function') {
-        const cb = currentModalCallback;
-        currentModalCallback = null;
-        cb();
-    }
-});
+  const btnJumpEl = document.getElementById("btnJump");
+  const triggerJumpTouch = e => {
+    e.preventDefault();
+    touchJumpPressed = true;
+    keys.jump = true;
+  };
+  const releaseJumpTouch = e => {
+    e.preventDefault();
+    keys.jump = false;
+  };
+  btnJumpEl.addEventListener("touchstart", triggerJumpTouch, { passive: false });
+  btnJumpEl.addEventListener("touchend", releaseJumpTouch, { passive: false });
+  btnJumpEl.addEventListener("mousedown", triggerJumpTouch);
+  btnJumpEl.addEventListener("mouseup", releaseJumpTouch);
 
-// ==================== 6. تأثيرات بصرية مساعدة (جزيئات ونصوص عائمة) ====================
-function spawnParticles(x, y, color, count = 18) {
-    for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-        const speed = 2 + Math.random() * 4.5;
-        gameState.celebrationParticles.push({
-            x,
-            y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 1.5,
-            size: 3 + Math.random() * 4,
-            color,
-            life: 1.0
+  // World state for canvas stages (2 and 4)
+  let world = null;
+  let stageBusy = false;
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = Math.max(320, Math.floor(rect.width));
+    canvas.height = Math.max(280, Math.floor(rect.height));
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  function setupMoonStage() {
+    miniStage.classList.remove("active");
+    touchControls.classList.add("visible");
+    stageBusy = false;
+    const h = canvas.height;
+    const groundY = h - 76;
+
+    const crates = [
+      { x: 260, y: groundY - 46, w: 46, h: 46, opened: false, label: "صندوق 1" },
+      { x: 470, y: groundY - 125, w: 46, h: 46, opened: false, label: "صندوق 2" },
+      { x: 680, y: groundY - 46, w: 46, h: 46, opened: false, label: "صندوق 3" },
+      { x: 880, y: groundY - 135, w: 46, h: 46, opened: false, label: "صندوق 4" }
+    ];
+
+    world = {
+      mode: "moon",
+      width: 1180,
+      camX: 0,
+      groundY,
+      player: { x: 70, y: groundY - 48, w: 36, h: 48, vx: 0, vy: 0, onGround: false, facing: 1 },
+      platforms: [
+        { x: 435, y: groundY - 75, w: 120, h: 16 },
+        { x: 845, y: groundY - 85, w: 125, h: 16 }
+      ],
+      crates,
+      stars: [
+        { x: 190, y: groundY - 95, collected: false },
+        { x: 565, y: groundY - 155, collected: false },
+        { x: 765, y: groundY - 100, collected: false },
+        { x: 1000, y: groundY - 140, collected: false }
+      ],
+      rope: { x: 1090, topY: 70, bottomY: groundY, active: false },
+      hint: "امشِ واقفز لفتح الصناديق الأربعة وتكوين حبل النزول الذهبي نحو الأرض!"
+    };
+  }
+
+  function setupCrashStage() {
+    miniStage.classList.remove("active");
+    touchControls.classList.add("visible");
+    stageBusy = false;
+    const h = canvas.height;
+    const groundY = h - 76;
+
+    const startX = state.checkpoint >= 1 ? 820 : 80;
+
+    world = {
+      mode: "crash",
+      width: 1750,
+      camX: Math.max(0, startX - 180),
+      groundY,
+      player: { x: startX, y: groundY - 48, w: 36, h: 48, vx: 0, vy: 0, onGround: false, facing: 1, invuln: 0 },
+      platforms: [
+        { x: 360, y: groundY - 80, w: 130, h: 16 },
+        { x: 960, y: groundY - 85, w: 140, h: 16 },
+        { x: 1330, y: groundY - 90, w: 135, h: 16 }
+      ],
+      obstacles: [
+        { x: 280, y: groundY - 34, w: 36, h: 34, vx: -1.3, minX: 220, maxX: 350, icon: "😠", name: "وحش الغضب", card: "fast_anger", cleared: false },
+        { x: 610, y: groundY - 34, w: 36, h: 34, vx: 1.5, minX: 540, maxX: 720, icon: "🍔", name: "فخ الأكل نهاراً", card: "fast_eating_drinking", cleared: false },
+        { x: 1140, y: groundY - 34, w: 36, h: 34, vx: -1.6, minX: 1050, maxX: 1260, icon: "😴", name: "سحابة الكسل", card: "fast_laziness", cleared: false },
+        { x: 1490, y: groundY - 34, w: 36, h: 34, vx: 1.7, minX: 1410, maxX: 1610, icon: "🗣️", name: "كلام مؤذٍ", card: "fast_anger", cleared: false }
+      ],
+      checkpointX: 820,
+      checkpointReached: state.checkpoint >= 1,
+      goalX: 1665,
+      stars: [
+        { x: 420, y: groundY - 125, collected: false },
+        { x: 770, y: groundY - 110, collected: false },
+        { x: 1030, y: groundY - 130, collected: false },
+        { x: 1395, y: groundY - 135, collected: false }
+      ],
+      hint: "تحدي حارس الصيام: اقفز فوق العوائق أو اهبط عليها من الأعلى، واجمع النجوم للوصول إلى قرية الخير!"
+    };
+  }
+
+  function handleObstacleHit(obs) {
+    if (stageBusy || world.player.invuln > 0) return;
+    stageBusy = true;
+    world.player.invuln = 90;
+    world.player.vy = -8;
+    Sound.hit();
+
+    const finishHandling = () => {
+      stageBusy = false;
+      if (state.hearts <= 0) {
+        state.hearts = 3;
+        saveState();
+        updateHUD();
+        showInfoCard(obs.card, () => {
+          setupCrashStage();
         });
-    }
-}
+      }
+    };
 
-function spawnFloatingText(x, y, text, color = '#fde047') {
-    gameState.floatingTexts.push({
-        x,
-        y,
-        text,
-        color,
-        life: 1.0
-    });
-}
+    askQuestion(
+      () => {
+        obs.cleared = true;
+        showInfoCard(obs.card, finishHandling);
+      },
+      () => {
+        state.hearts = Math.max(0, state.hearts - 1);
+        saveState();
+        updateHUD();
+        showInfoCard(obs.card, finishHandling);
+      },
+      `إنقاذ الصائم من (${obs.name})`
+    );
+  }
 
-// ==================== 7. منطق التحديث والفيزياء (Update Loop) ====================
-function update() {
-    if (!gameState.started || gameState.paused) return;
+  function updateWorld() {
+    if (!world || modalOverlay.classList.contains("open") || stageBusy) return;
 
-    const gY = gameState.groundY;
-    const gravity = 0.62;
+    const p = world.player;
+    const speed = state.marketBonusHearts > 0 ? 4.8 : 4.2;
+    const jumpForce = -12.4;
+    const gravity = 0.56;
 
-    if (player.invincibleTimer > 0) player.invincibleTimer--;
-
-    // --- الحالة الخاصة بالمرحلة 2: النزول بالحبل من القمر إلى الأرض ---
-    if (gameState.stage === 2 && gameState.descendingRope) {
-        const rope = worldObjects.rope;
-        player.x = rope.x - player.w / 2;
-        gameState.ropeProgress += 0.011; // نزول سلس وواضح للطفل
-        player.y = rope.topY + (rope.bottomY - rope.topY) * Math.min(1, gameState.ropeProgress);
-        player.animFrame += 0.15;
-
-        // تتبع الكاميرا
-        gameState.cameraX += ((player.x - width * 0.35) - gameState.cameraX) * 0.1;
-        gameState.cameraX = Math.max(0, Math.min(gameState.worldWidth - width, gameState.cameraX));
-
-        if (gameState.ropeProgress >= 1) {
-            gameState.descendingRope = false;
-            player.y = gY - player.h;
-            player.onGround = true;
-            spawnParticles(player.x + player.w / 2, player.y + player.h, '#34d399', 22);
-            showCard('earthFastingInfo', () => {
-                gameState.stage = 3;
-                updateHUD();
-            });
-        }
-        return;
-    }
-
-    // --- الحركة الأفقية للاعب ---
     if (keys.left) {
-        player.vx = -player.speed;
-        player.facing = -1;
-        player.animFrame += 0.22;
+      p.vx = -speed;
+      p.facing = -1;
     } else if (keys.right) {
-        player.vx = player.speed;
-        player.facing = 1;
-        player.animFrame += 0.22;
+      p.vx = speed;
+      p.facing = 1;
     } else {
-        player.vx *= 0.78;
-        if (Math.abs(player.vx) < 0.2) player.vx = 0;
+      p.vx *= 0.75;
+      if (Math.abs(p.vx) < 0.15) p.vx = 0;
     }
 
-    // --- القفز ---
-    if (keys.up && player.onGround) {
-        player.vy = player.jumpPower;
-        player.onGround = false;
-        sfx.jump();
-        spawnParticles(player.x + player.w / 2, player.y + player.h, '#93c5fd', 8);
+    if (touchJumpPressed && p.onGround) {
+      p.vy = jumpForce;
+      p.onGround = false;
+      Sound.jump();
+    }
+    touchJumpPressed = false;
+
+    p.vy += gravity;
+    p.x += p.vx;
+    p.y += p.vy;
+
+    if (p.x < 12) p.x = 12;
+    if (p.x + p.w > world.width - 12) p.x = world.width - 12 - p.w;
+
+    p.onGround = false;
+    for (const plat of world.platforms) {
+      const withinX = p.x + p.w > plat.x + 4 && p.x < plat.x + plat.w - 4;
+      const prevBottom = p.y + p.h - p.vy;
+      if (withinX && p.vy >= 0 && prevBottom <= plat.y + 8 && p.y + p.h >= plat.y) {
+        p.y = plat.y - p.h;
+        p.vy = 0;
+        p.onGround = true;
+      }
     }
 
-    // تطبيق الجاذبية والحركة
-    player.vy += gravity;
-    player.x += player.vx;
-    player.y += player.vy;
-
-    // حدود العالم
-    if (player.x < 20) player.x = 20;
-    if (player.x > gameState.worldWidth - player.w - 40) {
-        player.x = gameState.worldWidth - player.w - 40;
+    if (p.y + p.h >= world.groundY) {
+      p.y = world.groundY - p.h;
+      p.vy = 0;
+      p.onGround = true;
     }
 
-    // التصادم مع الأرض الرئيسية
-    player.onGround = false;
-    if (player.y + player.h >= gY) {
-        player.y = gY - player.h;
-        player.vy = 0;
-        player.onGround = true;
-    }
+    if (p.invuln > 0) p.invuln--;
 
-    // التصادم مع المنصات المرتفعة في مرحلة التحدي
-    if (gameState.stage >= 4) {
-        for (const plat of worldObjects.platforms) {
-            if (
-                player.vy >= 0 &&
-                player.x + player.w * 0.75 > plat.x &&
-                player.x + player.w * 0.25 < plat.x + plat.w &&
-                player.y + player.h >= plat.y &&
-                player.y + player.h <= plat.y + plat.h + 14
-            ) {
-                player.y = plat.y - player.h;
-                player.vy = 0;
-                player.onGround = true;
-            }
+    for (const st of world.stars) {
+      if (!st.collected) {
+        const dx = (p.x + p.w / 2) - st.x;
+        const dy = (p.y + p.h / 2) - st.y;
+        if (Math.hypot(dx, dy) < 28) {
+          st.collected = true;
+          state.stars += 1;
+          saveState();
+          updateHUD();
+          Sound.star();
         }
+      }
     }
 
-    // --- تفاعل المرحلة 1: منصة الانطلاق والقفز إلى القمر ---
-    const pad = worldObjects.springPad;
-    if (pad.bounceAnim > 0) pad.bounceAnim -= 0.08;
+    const targetCam = Math.max(0, Math.min(world.width - canvas.width, p.x - canvas.width * 0.35));
+    world.camX += (targetCam - world.camX) * 0.12;
 
-    if (
-        gameState.stage === 1 &&
-        player.vy >= 0 &&
-        player.x + player.w > pad.x &&
-        player.x < pad.x + pad.w &&
-        player.y + player.h >= pad.y &&
-        player.y + player.h <= pad.y + pad.h + 16
-    ) {
-        // قفزة صاروخية نحو القمر!
-        player.vy = -18.5;
-        player.vx = 4.6;
-        player.onGround = false;
-        pad.bounceAnim = 1;
-        sfx.spring();
-        spawnParticles(pad.x + pad.w / 2, pad.y, '#fbbf24', 24);
-        spawnFloatingText(pad.x, pad.y - 30, 'انطلاق نحو القمر! 🚀');
-    }
-
-    const moon = worldObjects.moon;
-    if (gameState.stage === 1 && !moon.reached) {
-        const dx = (player.x + player.w / 2) - moon.x;
-        const dy = (player.y + player.h / 2) - moon.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < moon.r + 36) {
-            moon.reached = true;
-            gameState.stars += 5;
-            updateHUD();
-            spawnParticles(moon.x, moon.y, '#fde047', 32);
-            showCard('moonWelcome', () => {
-                gameState.stage = 2;
-                gameState.descendingRope = true;
-                gameState.ropeProgress = 0;
-                updateHUD();
-            });
-        }
-    }
-
-    // --- تفاعل المرحلة 3: مائدة الإفطار وتناول التمرة ---
-    const table = worldObjects.iftarTable;
-    if (gameState.stage === 3 && !table.eaten) {
-        if (
-            player.x + player.w > table.x - 10 &&
-            player.x < table.x + table.w + 10 &&
-            player.y + player.h >= table.y - 20
-        ) {
-            table.eaten = true;
-            gameState.stars += 5;
-            sfx.collect();
-            updateHUD();
-            spawnParticles(table.x + table.w / 2, table.y, '#f59e0b', 28);
-            showCard('iftarDateDua', () => {
-                gameState.stage = 4;
-                updateHUD();
-            });
-        }
-    }
-
-    // --- تفاعل المرحلة 4: تحدي مبطلات ومفسدات الصيام (بأسلوب Crash Bandicoot) ---
-    if (gameState.stage === 4) {
-        let allDefeated = true;
-        for (const enemy of worldObjects.enemies) {
-            if (enemy.defeated) continue;
-            allDefeated = false;
-
-            // حركة الوحش الكرتوني ذهاباً وإياباً
-            enemy.x += enemy.vx;
-            if (enemy.x <= enemy.startX || enemy.x + enemy.w >= enemy.endX) {
-                enemy.vx *= -1;
-            }
-
-            // فحص التصادم مع اللاعب
-            const overlapX = player.x + player.w - 8 > enemy.x && player.x + 8 < enemy.x + enemy.w;
-            const overlapY = player.y + player.h > enemy.y && player.y < enemy.y + enemy.h;
-
-            if (overlapX && overlapY) {
-                // إذا قفز الطفل فوق الوحش من الأعلى (أسلوب كراش) -> يهزمه!
-                const isStomping = player.vy > 0 && (player.y + player.h - player.vy) <= enemy.y + 24;
-                if (isStomping) {
-                    enemy.defeated = true;
-                    player.vy = -11; // ارتداد لطيف للأعلى
-                    gameState.stars += 5;
-                    sfx.stomp();
-                    updateHUD();
-                    spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, '#a78bfa', 26);
-
-                    // التحقق هل هُزمت جميع الوحوش الثلاثة؟
-                    const remaining = worldObjects.enemies.filter(e => !e.defeated).length;
-                    showCard(enemy.id, () => {
-                        if (remaining === 0) {
-                            gameState.stage = 5;
-                            updateHUD();
-                        }
-                    });
-                } else if (player.invincibleTimer === 0) {
-                    // لمسة جانبية: ارتداد لطيف وتنبيه ودي بدون خسارة محبطة للأطفال
-                    player.invincibleTimer = 55;
-                    player.vy = -8.5;
-                    player.vx = player.x < enemy.x ? -7.5 : 7.5;
-                    sfx.bump();
-                    spawnFloatingText(player.x, player.y - 20, 'انتبه! اقفز فوقه لتتجاوزه ⬆️', '#fca5a5');
+    if (world.mode === "moon") {
+      for (const c of world.crates) {
+        if (!c.opened) {
+          const overlaps =
+            p.x + p.w > c.x - 8 &&
+            p.x < c.x + c.w + 8 &&
+            p.y + p.h > c.y - 8 &&
+            p.y < c.y + c.h + 8;
+          if (overlaps) {
+            c.opened = true;
+            stageBusy = true;
+            askQuestion(
+              () => {
+                stageBusy = false;
+                const openedCount = world.crates.filter(x => x.opened).length;
+                if (openedCount === 2) showInfoCard("ramadan_quran");
+                if (openedCount === 4) {
+                  world.rope.active = true;
+                  showInfoCard("ramadan_gates", () => {
+                    showToast("اكتمل حبل النزول الذهبي! اتجه إلى يمين القمر للنزول للأرض");
+                  });
                 }
-            }
+              },
+              () => {
+                c.opened = false;
+                stageBusy = false;
+              },
+              `فتح ${c.label} على سطح القمر`
+            );
+            break;
+          }
         }
-        if (allDefeated && gameState.stage === 4) {
-            gameState.stage = 5;
+      }
+
+      if (world.rope.active && Math.abs((p.x + p.w / 2) - world.rope.x) < 38) {
+        stageBusy = true;
+        state.stage = 3;
+        saveState();
+        updateHUD();
+        Sound.win();
+        showInfoCard("iftar_time", () => {
+          stageBusy = false;
+          enterStage(3);
+        });
+      }
+    } else if (world.mode === "crash") {
+      if (!world.checkpointReached && p.x >= world.checkpointX) {
+        world.checkpointReached = true;
+        state.checkpoint = 1;
+        saveState();
+        Sound.star();
+        showToast("نقطة حفظ (Checkpoint): تم حفظ تقدمك في تحدي حارس الصيام!");
+      }
+
+      for (const obs of world.obstacles) {
+        if (obs.cleared) continue;
+        obs.x += obs.vx;
+        if (obs.x <= obs.minX || obs.x + obs.w >= obs.maxX) obs.vx *= -1;
+
+        const hitX = p.x + p.w - 6 > obs.x && p.x + 6 < obs.x + obs.w;
+        const hitY = p.y + p.h - 4 > obs.y && p.y + 6 < obs.y + obs.h;
+        if (hitX && hitY) {
+          const prevBottom = p.y + p.h - p.vy;
+          if (p.vy > 0 && prevBottom <= obs.y + 12) {
+            obs.cleared = true;
+            p.vy = -8.5;
+            state.stars += 2;
+            saveState();
             updateHUD();
+            Sound.star();
+            showInfoCard(obs.card);
+          } else {
+            handleObstacleHit(obs);
+          }
+          break;
         }
+      }
+
+      if (p.x + p.w >= world.goalX) {
+        stageBusy = true;
+        state.stage = 5;
+        saveState();
+        updateHUD();
+        Sound.win();
+        enterStage(5);
+      }
     }
+  }
 
-    // --- تفاعل المرحلة 5: الوصول لبوابة ليلة القدر ونهاية الشهر ---
-    const arch = worldObjects.finaleArch;
-    if (gameState.stage === 5 && !arch.reached) {
-        if (player.x + player.w > arch.x + 35) {
-            arch.reached = true;
-            gameState.stars += 10;
-            sfx.victory();
-            updateHUD();
-            spawnParticles(arch.x + arch.w / 2, arch.y + 60, '#fde047', 45);
-            showCard('finaleLaylatAlQadr', () => {
-                // إعادة تشغيل اللعبة من البداية عند الضغط على "العب مرة أخرى"
-                setupWorld();
-            });
-        }
-    }
+  function drawWorld() {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
 
-    // --- جمع النجوم الذهبية في الطريق ---
-    for (const star of worldObjects.collectibles) {
-        if (!star.collected) {
-            const dx = (player.x + player.w / 2) - star.x;
-            const dy = (player.y + player.h / 2) - star.y;
-            if (Math.hypot(dx, dy) < 38) {
-                star.collected = true;
-                gameState.stars += 1;
-                sfx.collect();
-                updateHUD();
-                spawnParticles(star.x, star.y, '#fde047', 12);
-                spawnFloatingText(star.x - 10, star.y - 15, '+1 ⭐');
-            }
-        }
-    }
+    if (!world) return;
 
-    // --- تحديث الجزيئات والنصوص العائمة ---
-    for (let i = gameState.celebrationParticles.length - 1; i >= 0; i--) {
-        const p = gameState.celebrationParticles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.12;
-        p.life -= 0.025;
-        if (p.life <= 0) gameState.celebrationParticles.splice(i, 1);
-    }
+    ctx.save();
+    ctx.translate(-world.camX, 0);
 
-    for (let i = gameState.floatingTexts.length - 1; i >= 0; i--) {
-        const ft = gameState.floatingTexts[i];
-        ft.y -= 1.1;
-        ft.life -= 0.02;
-        if (ft.life <= 0) gameState.floatingTexts.splice(i, 1);
-    }
+    if (world.mode === "moon") {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#070c22");
+      grad.addColorStop(1, "#1b2754");
+      ctx.fillStyle = grad;
+      ctx.fillRect(world.camX, 0, w, h);
 
-    // --- حركة الكاميرا السلسة ---
-    const targetCamX = player.x - width * 0.35;
-    gameState.cameraX += (targetCamX - gameState.cameraX) * 0.1;
-    gameState.cameraX = Math.max(0, Math.min(gameState.worldWidth - width, gameState.cameraX));
-}
-
-// ==================== 8. الرسم البصري الجذاب (Render Loop) ====================
-// توليد نجوم خلفية ثابتة لتتلألأ في سماء الليل
-const bgStars = Array.from({ length: 75 }, (_, i) => ({
-    x: (i * 197) % 2000,
-    y: (i * 89) % 420,
-    r: (i % 3) + 1.2,
-    phase: i * 0.7
-}));
-
-function drawBackground() {
-    // تدرج سماء الليل الرمضانية
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
-    skyGrad.addColorStop(0, '#070b24');
-    skyGrad.addColorStop(0.55, '#131c4e');
-    skyGrad.addColorStop(1, '#1e1b4b');
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, width, height);
-
-    // النجوم المتلألئة في السماء (Parallax)
-    const time = Date.now() * 0.003;
-    bgStars.forEach(s => {
-        const screenX = ((s.x - gameState.cameraX * 0.18) % width + width) % width;
-        const alpha = 0.45 + 0.55 * Math.sin(time + s.phase);
-        ctx.fillStyle = `rgba(254, 240, 138, ${alpha})`;
+      for (let i = 0; i < 45; i++) {
+        const sx = ((i * 97) % world.width);
+        const sy = 25 + ((i * 53) % Math.max(80, world.groundY - 120));
+        ctx.fillStyle = i % 3 === 0 ? "#fde68a" : "#ffffff";
         ctx.beginPath();
-        ctx.arc(screenX, s.y, s.r, 0, Math.PI * 2);
+        ctx.arc(sx, sy, (i % 2) + 1.2, 0, Math.PI * 2);
         ctx.fill();
-    });
+      }
 
-    // تلال وكثبان رملية بعيدة (Parallax)
-    ctx.fillStyle = '#171842';
-    ctx.beginPath();
-    ctx.moveTo(0, height);
-    for (let x = 0; x <= width + 100; x += 80) {
-        const worldHillX = x + gameState.cameraX * 0.35;
-        const hillY = gameState.groundY - 55 - Math.sin(worldHillX * 0.004) * 35;
-        ctx.lineTo(x, hillY);
-    }
-    ctx.lineTo(width, height);
-    ctx.closePath();
-    ctx.fill();
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(0, world.groundY, world.width, h - world.groundY);
+      ctx.fillStyle = "#94a3b8";
+      for (let cx = 60; cx < world.width; cx += 140) {
+        ctx.beginPath();
+        ctx.ellipse(cx, world.groundY + 26, 26, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-    // الأرضية الرملية الدافئة + شريط عشبي/زخرفي علوي
-    const gY = gameState.groundY;
-    const groundGrad = ctx.createLinearGradient(0, gY, 0, height);
-    groundGrad.addColorStop(0, '#d97706');
-    groundGrad.addColorStop(0.25, '#92400e');
-    groundGrad.addColorStop(1, '#451a03');
-    ctx.fillStyle = groundGrad;
-    ctx.fillRect(0, gY, width, height - gY);
+      ctx.strokeStyle = world.rope.active ? "#ffd166" : "rgba(255,209,102,0.25)";
+      ctx.lineWidth = world.rope.active ? 5 : 2;
+      ctx.setLineDash(world.rope.active ? [] : [6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(world.rope.x, world.rope.topY);
+      ctx.lineTo(world.rope.x, world.rope.bottomY);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-    // شريط علوي ذهبي مزخرف للأرض
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(0, gY, width, 7);
-}
-
-function drawLantern(x, y, scale = 1) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scale, scale);
-
-    // خيط التعليق
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, -18);
-    ctx.lineTo(0, 0);
-    ctx.stroke();
-
-    // هالة ضوء الفانوس
-    const glow = ctx.createRadialGradient(0, 16, 2, 0, 16, 30);
-    glow.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
-    glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(0, 16, 30, 0, Math.PI * 2);
-    ctx.fill();
-
-    // جسم الفانوس
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.moveTo(-8, 4);
-    ctx.lineTo(8, 4);
-    ctx.lineTo(12, 16);
-    ctx.lineTo(7, 28);
-    ctx.lineTo(-7, 28);
-    ctx.lineTo(-12, 16);
-    ctx.closePath();
-    ctx.fill();
-
-    // قلب الفانوس المضيء
-    ctx.fillStyle = '#fef9c3';
-    ctx.fillRect(-5, 9, 10, 14);
-
-    ctx.restore();
-}
-
-function drawPlayer(p) {
-    ctx.save();
-    // وميض خفيف عند الحماية المؤقتة
-    if (p.invincibleTimer > 0 && Math.floor(p.invincibleTimer / 4) % 2 === 0) {
-        ctx.globalAlpha = 0.5;
-    }
-
-    const centerX = p.x + p.w / 2;
-    const centerY = p.y + p.h / 2;
-    ctx.translate(centerX, centerY);
-    ctx.scale(p.facing, 1);
-
-    const walkOffset = p.onGround && Math.abs(p.vx) > 0.4 ? Math.sin(p.animFrame) * 5 : 0;
-
-    // الأرجل
-    ctx.fillStyle = '#1e293b';
-    ctx.beginPath();
-    ctx.roundRect(-11, 14 + walkOffset, 8, 14, 4);
-    ctx.roundRect(3, 14 - walkOffset, 8, 14, 4);
-    ctx.fill();
-
-    // الثوب العربي الأبيض الأنيق
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.roundRect(-15, -6, 30, 25, 8);
-    ctx.fill();
-
-    // سديري (سترة) رمضاني مطرز باللون الأخضر والذهبي
-    ctx.fillStyle = '#059669';
-    ctx.beginPath();
-    ctx.roundRect(-14, -6, 11, 20, 4);
-    ctx.roundRect(3, -6, 11, 20, 4);
-    ctx.fill();
-
-    // الرأس
-    ctx.fillStyle = '#fed7aa';
-    ctx.beginPath();
-    ctx.arc(0, -16, 13, 0, Math.PI * 2);
-    ctx.fill();
-
-    // الطاقية الرمضانية البيضاء
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(0, -20, 12.5, Math.PI, 0);
-    ctx.fill();
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-12, -20);
-    ctx.lineTo(12, -20);
-    ctx.stroke();
-
-    // العين والابتسامة
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(5, -17, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = '#9a3412';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(4, -13, 4, 0.1 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
-
-    ctx.restore();
-}
-
-function drawWorld() {
-    if (!gameState.started) return;
-
-    drawBackground();
-
-    ctx.save();
-    ctx.translate(-gameState.cameraX, 0);
-
-    const gY = gameState.groundY;
-
-    // 1. فوانيس تزيينية على طول الطريق
-    for (let lx = 200; lx < gameState.worldWidth - 150; lx += 380) {
-        // عمود الفانوس
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(lx - 2, gY - 95, 4, 95);
-        drawLantern(lx, gY - 92, 0.85);
-    }
-
-    // 2. رسم الحبل الذهبي بين القمر والأرض (يظهر بقوة في المرحلة 1 و 2)
-    const rope = worldObjects.rope;
-    ctx.save();
-    ctx.strokeStyle = gameState.stage >= 2 ? '#fbbf24' : 'rgba(251, 191, 36, 0.35)';
-    ctx.lineWidth = 6;
-    ctx.setLineDash([10, 6]);
-    ctx.beginPath();
-    ctx.moveTo(rope.x, rope.topY);
-    ctx.lineTo(rope.x, gY);
-    ctx.stroke();
-    ctx.restore();
-
-    // 3. رسم القمر الكبير المبتسم (المرحلة 1)
-    const moon = worldObjects.moon;
-    ctx.save();
-    const moonGlow = ctx.createRadialGradient(moon.x, moon.y, moon.r * 0.4, moon.x, moon.y, moon.r * 1.9);
-    moonGlow.addColorStop(0, 'rgba(253, 224, 71, 0.65)');
-    moonGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
-    ctx.fillStyle = moonGlow;
-    ctx.beginPath();
-    ctx.arc(moon.x, moon.y, moon.r * 1.9, 0, Math.PI * 2);
-    ctx.fill();
-
-    // قرص القمر الذهبي
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath();
-    ctx.arc(moon.x, moon.y, moon.r, 0, Math.PI * 2);
-    ctx.fill();
-
-    // ملامح القمر اللطيفة
-    ctx.fillStyle = '#854d0e';
-    ctx.beginPath();
-    ctx.arc(moon.x - 16, moon.y - 8, 4.5, 0, Math.PI * 2);
-    ctx.arc(moon.x + 16, moon.y - 8, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#854d0e';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(moon.x, moon.y + 4, 16, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
-
-    // لافتة فوق القمر
-    ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 15px Cairo';
-    ctx.textAlign = 'center';
-    ctx.fillText('قمر رمضان 🌙', moon.x, moon.y - moon.r - 14);
-    ctx.restore();
-
-    // 4. منصة القفز المضيئة تحت القمر
-    const pad = worldObjects.springPad;
-    const bounceOffset = Math.sin(pad.bounceAnim * Math.PI) * 10;
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.roundRect(pad.x, pad.y - bounceOffset, pad.w, pad.h + bounceOffset, 8);
-    ctx.fill();
-    ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 13px Cairo';
-    ctx.textAlign = 'center';
-    ctx.fillText('اقفز هنا ⬆️', pad.x + pad.w / 2, pad.y - 10 - bounceOffset);
-
-    // 5. مائدة الإفطار والتمرة (المرحلة 3)
-    const table = worldObjects.iftarTable;
-    ctx.save();
-    // أرجل الطاولة
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(table.x + 12, table.y + 12, 10, table.h - 12);
-    ctx.fillRect(table.x + table.w - 22, table.y + 12, 10, table.h - 12);
-    // سطح الطاولة
-    ctx.fillStyle = '#b45309';
-    ctx.beginPath();
-    ctx.roundRect(table.x, table.y, table.w, 14, 6);
-    ctx.fill();
-
-    // طبق التمر والماء
-    ctx.font = '28px sans-serif';
-    ctx.textAlign = 'center';
-    if (!table.eaten) {
-        ctx.fillText('🌴💧', table.x + table.w / 2, table.y - 6);
-        ctx.fillStyle = '#6ee7b7';
-        ctx.font = 'bold 14px Cairo';
-        ctx.fillText('مائدة الإفطار (تناول التمرة)', table.x + table.w / 2, table.y - 38);
+      ctx.font = "34px sans-serif";
+      ctx.fillText(world.rope.active ? "🌍" : "🔒", world.rope.x - 18, world.groundY - 10);
     } else {
-        ctx.fillText('✨🍽️✨', table.x + table.w / 2, table.y - 6);
-    }
-    ctx.restore();
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#0b1330");
+      grad.addColorStop(1, "#24194a");
+      ctx.fillStyle = grad;
+      ctx.fillRect(world.camX, 0, w, h);
 
-    // 6. المنصات المرتفعة في المرحلة 4
-    for (const plat of worldObjects.platforms) {
-        ctx.fillStyle = '#4f46e5';
-        ctx.strokeStyle = '#fbbf24';
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(0, world.groundY, world.width, h - world.groundY);
+      ctx.fillStyle = "#2ec4b6";
+      ctx.fillRect(0, world.groundY, world.width, 5);
+
+      ctx.font = "28px sans-serif";
+      ctx.fillText(world.checkpointReached ? "🚩" : "🏳️", world.checkpointX, world.groundY - 6);
+
+      ctx.font = "36px sans-serif";
+      ctx.fillText("🕌", world.goalX - 10, world.groundY - 8);
+    }
+
+    for (const plat of world.platforms) {
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath();
+      ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 8);
+      ctx.fill();
+    }
+
+    if (world.crates) {
+      for (const c of world.crates) {
+        ctx.fillStyle = c.opened ? "rgba(46, 196, 182, 0.25)" : "#fbbf24";
+        ctx.strokeStyle = "#fef08a";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 8);
+        ctx.roundRect(c.x, c.y, c.w, c.h, 10);
         ctx.fill();
         ctx.stroke();
+        ctx.font = "22px sans-serif";
+        ctx.fillText(c.opened ? "✅" : "📦", c.x + 10, c.y + 30);
+      }
     }
 
-    // 7. وحوش تحدي مبطلات الصيام (المرحلة 4)
-    for (const enemy of worldObjects.enemies) {
-        if (enemy.defeated) continue;
-        ctx.save();
-        const wobble = Math.sin(Date.now() * 0.01) * 3;
-        // هالة حمراء خفيفة حول العائق
-        ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+    if (world.obstacles) {
+      for (const obs of world.obstacles) {
+        if (obs.cleared) continue;
+        ctx.fillStyle = "rgba(239, 68, 68, 0.25)";
         ctx.beginPath();
-        ctx.arc(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, 32, 0, Math.PI * 2);
+        ctx.arc(obs.x + obs.w / 2, obs.y + obs.h / 2, 22, 0, Math.PI * 2);
         ctx.fill();
-
-        ctx.font = '40px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(enemy.emoji, enemy.x + enemy.w / 2, enemy.y + enemy.h - 8 + wobble);
-
-        // اسم المبطل فوقه
-        ctx.fillStyle = '#fca5a5';
-        ctx.font = 'bold 13px Cairo';
-        ctx.fillText(enemy.name, enemy.x + enemy.w / 2, enemy.y - 12);
-        ctx.restore();
+        ctx.font = "26px sans-serif";
+        ctx.fillText(obs.icon, obs.x + 4, obs.y + 27);
+      }
     }
 
-    // 8. بوابة نهاية الشهر وليلة القدر (المرحلة 5)
-    const arch = worldObjects.finaleArch;
-    ctx.save();
-    // أعمدة البوابة الذهبية
-    ctx.fillStyle = '#047857';
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(arch.x, arch.y + 40, 24, arch.h - 40, 6);
-    ctx.roundRect(arch.x + arch.w - 24, arch.y + 40, 24, arch.h - 40, 6);
-    ctx.fill();
-    ctx.stroke();
+    for (const st of world.stars) {
+      if (!st.collected) {
+        ctx.font = "22px sans-serif";
+        ctx.fillText("⭐", st.x - 11, st.y + 8);
+      }
+    }
 
-    // قبة/قوس البوابة العلوي
-    ctx.fillStyle = '#065f46';
-    ctx.beginPath();
-    ctx.arc(arch.x + arch.w / 2, arch.y + 45, arch.w / 2, Math.PI, 0);
-    ctx.fill();
-    ctx.stroke();
+    const p = world.player;
+    if (p.invuln % 8 < 5) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.roundRect(p.x, p.y + 14, p.w, p.h - 14, 10);
+      ctx.fill();
 
-    // هلال كبير أعلى البوابة
-    ctx.font = '44px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('🌙✨', arch.x + arch.w / 2, arch.y - 14);
-    ctx.fillStyle = '#fde047';
-    ctx.font = 'bold 16px Cairo';
-    ctx.fillText('بوابة ليلة القدر والعيد', arch.x + arch.w / 2, arch.y + 32);
+      ctx.fillStyle = "#fde68a";
+      ctx.beginPath();
+      ctx.arc(p.x + p.w / 2, p.y + 10, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(p.x + p.w / 2 + (p.facing * 4), p.y + 9, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.restore();
 
-    // 9. النجوم التشجيعية القابلة للجمع
-    const starPulse = Math.sin(Date.now() * 0.008) * 4;
-    ctx.font = '24px sans-serif';
-    ctx.textAlign = 'center';
-    for (const star of worldObjects.collectibles) {
-        if (!star.collected) {
-            ctx.fillText('⭐', star.x, star.y + starPulse);
-        }
-    }
+    ctx.fillStyle = "rgba(7, 13, 36, 0.78)";
+    ctx.beginPath();
+    ctx.roundRect(12, 12, Math.min(w - 24, 620), 34, 10);
+    ctx.fill();
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "bold 13px Tahoma, Arial, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(world.hint, Math.min(w - 24, 620), 34);
+    ctx.textAlign = "left";
+  }
 
-    // 10. رسم الطفل البطل
-    drawPlayer(player);
-
-    // 11. رسم الجزيئات والنصوص العائمة
-    for (const p of gameState.celebrationParticles) {
-        ctx.globalAlpha = Math.max(0, p.life);
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
-    for (const ft of gameState.floatingTexts) {
-        ctx.globalAlpha = Math.max(0, ft.life);
-        ctx.fillStyle = ft.color;
-        ctx.font = 'bold 15px Cairo';
-        ctx.textAlign = 'center';
-        ctx.fillText(ft.text, ft.x, ft.y);
-    }
-    ctx.globalAlpha = 1;
-
-    ctx.restore();
-}
-
-function gameLoop() {
-    update();
+  function loop() {
+    updateWorld();
     drawWorld();
-    requestAnimationFrame(gameLoop);
-}
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
 
-// ==================== 9. ربط أزرار التحكم (لوحة المفاتيح + شاشة اللمس) ====================
-window.addEventListener('keydown', (e) => {
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
-    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
-        e.preventDefault();
-        keys.up = true;
+  // ===================== INTERACTIVE STAGES (1, 3, 5, 6) =====================
+  function enterStage(stageNum) {
+    state.stage = stageNum;
+    saveState();
+    updateHUD();
+
+    if (stageNum === 1) renderStage1Observatory();
+    else if (stageNum === 2) setupMoonStage();
+    else if (stageNum === 3) renderStage3Market();
+    else if (stageNum === 4) setupCrashStage();
+    else if (stageNum === 5) renderStage5Village();
+    else if (stageNum === 6) renderStage6Finale();
+  }
+
+  // Stage 1: Observatory & Crescent Sighting
+  function renderStage1Observatory() {
+    world = null;
+    touchControls.classList.remove("visible");
+    miniStage.classList.add("active");
+
+    let hilalPicked = false;
+    let calendarDone = false;
+
+    function refresh() {
+      miniStage.innerHTML = `
+        <div class="panel">
+          <h2 class="panel-title">🔭 المرحلة 1: مرصد الهلال الليلي</h2>
+          <p class="panel-sub">
+            الطفل يراقب السماء قبل دخول رمضان! اختر <strong>هلال بداية الشهر</strong> الصحيح، ثم أجب على لغز التقويم الهجري للقفز نحو القمر.
+          </p>
+
+          <div style="font-weight:700;margin-bottom:8px;color:var(--gold);">1) أي شكل يمثل هلال الشهر القمري؟</div>
+          <div class="grid-3" style="margin-bottom:16px;">
+            <div class="choice-card ${hilalPicked ? "selected" : ""}" id="pickHilalRight">
+              <span class="icon">🌙</span>
+              <div class="title">هلال واضح ومضيء</div>
+              <div class="desc">قوس رفيع يظهر في الأفق بعد الغروب</div>
+            </div>
+            <div class="choice-card" id="pickFullMoon">
+              <span class="icon">🌕</span>
+              <div class="title">بدر مكتمل</div>
+              <div class="desc">يكون في منتصف الشهر وليس بدايته</div>
+            </div>
+            <div class="choice-card" id="pickStarOnly">
+              <span class="icon">☀️</span>
+              <div class="title">شمس ساطعة</div>
+              <div class="desc">تظهر نهاراً ولا تحدد بداية الشهر الهجري</div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div style="font-size:13.5px;color:var(--muted);">
+              ${hilalPicked ? "✅ تم رصد الهلال" : "⏳ اختر الهلال أولاً"} •
+              ${calendarDone ? "✅ تم حل اللغز" : "⏳ لغز التقويم بانتظارك"}
+            </div>
+            <button class="btn" id="btnStage1Next" ${hilalPicked && calendarDone ? "" : "disabled style='opacity:0.45;cursor:not-allowed;'"}>
+              القفز إلى القمر 🌙 ◀
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("pickHilalRight").onclick = () => {
+        if (!hilalPicked) {
+          hilalPicked = true;
+          state.stars += 2;
+          saveState();
+          updateHUD();
+          Sound.star();
+          showInfoCard("hilal_sighting", refresh);
+        } else {
+          refresh();
+        }
+      };
+
+      const wrongMsg = () => {
+        Sound.hit();
+        showToast("جرّب مرة أخرى: نبحث عن الهلال الرفيع في بداية الشهر!");
+      };
+      document.getElementById("pickFullMoon").onclick = wrongMsg;
+      document.getElementById("pickStarOnly").onclick = wrongMsg;
+
+      const nextBtn = document.getElementById("btnStage1Next");
+      if (hilalPicked && !calendarDone) {
+        calendarDone = true;
+        askQuestion(
+          () => {
+            showInfoCard("hijri_calendar", refresh);
+          },
+          () => {
+            calendarDone = false;
+            refresh();
+          },
+          "لغز التقويم الهجري ورمضان"
+        );
+      }
+
+      if (hilalPicked && calendarDone && nextBtn) {
+        nextBtn.onclick = () => {
+          Sound.jump();
+          enterStage(2);
+        };
+      }
     }
-});
 
-window.addEventListener('keyup', (e) => {
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
-    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.up = false;
-});
+    refresh();
+  }
 
-function bindTouchButton(btnId, keyName) {
-    const btn = document.getElementById(btnId);
-    if (!btn) return;
+  // Stage 3: Ramadan Market & Iftar Choices
+  function renderStage3Market() {
+    world = null;
+    touchControls.classList.remove("visible");
+    miniStage.classList.add("active");
 
-    const press = (e) => {
-        e.preventDefault();
-        sfx.init();
-        keys[keyName] = true;
-        btn.classList.add('pressed');
+    let step = 0;
+
+    function renderStep() {
+      if (step === 0) {
+        miniStage.innerHTML = `
+          <div class="panel">
+            <h2 class="panel-title">🕌 سوق رمضان وتجهيز الإفطار (1/3)</h2>
+            <p class="panel-sub">
+              نزلت إلى حيّ رمضان وأذّن المغرب! بماذا تبدأ إفطارك أولاً قبل الوجبة الرئيسية؟
+            </p>
+            <div class="grid-3">
+              <div class="choice-card" id="optDatesWater">
+                <span class="icon">🌴💧</span>
+                <div class="title">تمر وماء</div>
+                <div class="desc">بداية لطيفة وسريعة بعد الصيام</div>
+              </div>
+              <div class="choice-card" id="optHeavySweets">
+                <span class="icon">🍰🥤</span>
+                <div class="title">حلويات كثيرة ومشروبات باردة</div>
+                <div class="desc">إفطار ثقيل دفعة واحدة</div>
+              </div>
+              <div class="choice-card" id="optSkipFood">
+                <span class="icon">💤</span>
+                <div class="title">النوم دون إفطار</div>
+                <div class="desc">تأجيل الإفطار بلا سبب</div>
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById("optDatesWater").onclick = () => {
+          state.stars += 3;
+          state.marketBonusHearts = 1;
+          saveState();
+          updateHUD();
+          step = 1;
+          showInfoCard("start_with_dates", renderStep);
+        };
+        const bad = () => {
+          Sound.hit();
+          showToast("الأفضل أن نبدأ بالتمر والماء عند أذان المغرب!");
+        };
+        document.getElementById("optHeavySweets").onclick = bad;
+        document.getElementById("optSkipFood").onclick = bad;
+      } else if (step === 1) {
+        miniStage.innerHTML = `
+          <div class="panel">
+            <h2 class="panel-title">🍲 سوق رمضان وتجهيز الإفطار (2/3)</h2>
+            <p class="panel-sub">
+              اختر سفرة متوازنة تساعدك على النشاط في صلاة التراويح واللعب:
+            </p>
+            <div class="grid-2">
+              <div class="choice-card" id="optBalanced">
+                <span class="icon">🥣🥗</span>
+                <div class="title">شوربة دافئة وسلطة وطبق متوازن</div>
+                <div class="desc">مفيد ومعتدل دون إثقال</div>
+              </div>
+              <div class="choice-card" id="optTooMuch">
+                <span class="icon">🍕🍔🍟</span>
+                <div class="title">إسراف ومقليات كثيرة جداً</div>
+                <div class="desc">يسبب الكسل والثقل</div>
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById("optBalanced").onclick = () => {
+          state.stars += 3;
+          saveState();
+          updateHUD();
+          Sound.star();
+          step = 2;
+          renderStep();
+        };
+        document.getElementById("optTooMuch").onclick = () => {
+          Sound.hit();
+          showToast("الاعتدال في الطعام يبقينا نشيطين ومرتاحين!");
+        };
+      } else {
+        miniStage.innerHTML = `
+          <div class="panel">
+            <h2 class="panel-title">🤲 دعاء الإفطار والانطلاق لتحدي حارس الصيام (3/3)</h2>
+            <p class="panel-sub">
+              بعد أن أفطرت وقلت دعاء الإفطار، أصبحت جاهزاً لدخول مسار <strong>«حارس الصيام»</strong> وتفادي مفسدات ومكروهات الصيام!
+            </p>
+            <div class="quote-box">
+              «ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ»
+            </div>
+            <div class="modal-footer">
+              <button class="btn teal" id="btnToCrash">ابدأ تحدي حارس الصيام ⚡ ◀</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("btnToCrash").onclick = () => {
+          state.marketDone = true;
+          saveState();
+          showInfoCard("iftar_dua", () => enterStage(4));
+        };
+      }
+    }
+
+    renderStep();
+  }
+
+  // Stage 5: Village of الخير
+  function renderStage5Village() {
+    world = null;
+    touchControls.classList.remove("visible");
+    miniStage.classList.add("active");
+
+    const doneCount = Object.values(state.villageTasks).filter(Boolean).length;
+
+    miniStage.innerHTML = `
+      <div class="panel">
+        <h2 class="panel-title">🏮 قرية الخير والفعاليات الرمضانية (${doneCount}/3)</h2>
+        <p class="panel-sub">
+          أكمل المهام الثلاث في الحيّ الرمضاني لفتح بوابة العشر الأواخر وليلة القدر:
+        </p>
+
+        <div class="grid-3" style="margin-bottom:16px;">
+          <div class="choice-card ${state.villageTasks.prayer ? "selected" : ""}" id="taskPrayer">
+            <span class="icon">🕌</span>
+            <div class="title">1) الاستعداد للتراويح</div>
+            <div class="desc">${state.villageTasks.prayer ? "✅ مكتملة" : "إجابة سؤال عن آداب الصلاة والقرآن"}</div>
+          </div>
+
+          <div class="choice-card ${state.villageTasks.maze ? "selected" : ""}" id="taskMaze">
+            <span class="icon">🍲</span>
+            <div class="title">2) توصيل طبق الجار</div>
+            <div class="desc">${state.villageTasks.maze ? "✅ مكتملة" : "متاهة صغيرة لإيصال الطبق للجار"}</div>
+          </div>
+
+          <div class="choice-card ${state.villageTasks.musaharati ? "selected" : ""}" id="taskMusaharati">
+            <span class="icon">🥁</span>
+            <div class="title">3) إيقاع المسحراتي للسحور</div>
+            <div class="desc">${state.villageTasks.musaharati ? "✅ مكتملة" : "اضغط الطبل 4 نقرات لإيقاظ الحيّ"}</div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="justify-content:space-between;">
+          <span style="font-size:13.5px;color:var(--muted);">
+            ${doneCount === 3 ? "🎉 كل مهام القرية جاهزة!" : "أكمل المهام الثلاث للمتابعة"}
+          </span>
+          <button class="btn" id="btnToFinale" ${doneCount === 3 ? "" : "disabled style='opacity:0.45;cursor:not-allowed;'"}>
+            التوجه إلى العشر الأواخر ✨ ◀
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("taskPrayer").onclick = () => {
+      askQuestion(() => {
+        state.villageTasks.prayer = true;
+        saveState();
+        updateHUD();
+        renderStage5Village();
+      }, null, "مهمة الاستعداد للتراويح");
     };
-    const release = (e) => {
-        e.preventDefault();
-        keys[keyName] = false;
-        btn.classList.remove('pressed');
+
+    document.getElementById("taskMaze").onclick = () => {
+      openMazeModal(() => {
+        state.villageTasks.maze = true;
+        state.stars += 3;
+        saveState();
+        updateHUD();
+        Sound.star();
+        renderStage5Village();
+      });
     };
 
-    btn.addEventListener('touchstart', press, { passive: false });
-    btn.addEventListener('touchend', release, { passive: false });
-    btn.addEventListener('touchcancel', release, { passive: false });
-    btn.addEventListener('mousedown', press);
-    btn.addEventListener('mouseup', release);
-    btn.addEventListener('mouseleave', release);
-}
+    document.getElementById("taskMusaharati").onclick = () => {
+      openMusaharatiModal(() => {
+        state.villageTasks.musaharati = true;
+        state.stars += 3;
+        saveState();
+        updateHUD();
+        showInfoCard("suhoor_blessing", renderStage5Village);
+      });
+    };
 
-bindTouchButton('btn-left', 'left');
-bindTouchButton('btn-right', 'right');
-bindTouchButton('btn-jump', 'up');
+    const btnFinale = document.getElementById("btnToFinale");
+    if (doneCount === 3 && btnFinale) {
+      btnFinale.onclick = () => enterStage(6);
+    }
+  }
 
-// زر تشغيل/كتم الصوت
-const soundToggleBtn = document.getElementById('sound-toggle');
-const soundIconEl = document.getElementById('sound-icon');
-soundToggleBtn.addEventListener('click', () => {
-    sfx.muted = !sfx.muted;
-    soundIconEl.textContent = sfx.muted ? '🔇' : '🔊';
-});
+  function openMazeModal(onComplete) {
+    const grid = [
+      [0, 0, 1, 0, 0, 0, 0],
+      [1, 0, 1, 0, 1, 1, 0],
+      [0, 0, 0, 0, 0, 1, 0],
+      [0, 1, 1, 1, 0, 0, 0],
+      [0, 0, 0, 1, 1, 1, 2]
+    ];
+    let pr = 0, pc = 0;
 
-// زر بدء اللعبة من شاشة البداية
-const startScreen = document.getElementById('start-screen');
-const startBtn = document.getElementById('start-btn');
-startBtn.addEventListener('click', () => {
-    sfx.init();
-    sfx.collect();
-    startScreen.classList.add('hidden');
-    setupWorld();
-});
+    function drawMaze() {
+      const cellsHtml = grid.map((row, r) =>
+        row.map((val, c) => {
+          let icon = "";
+          let cls = "maze-cell";
+          if (val === 1) { cls += " wall"; icon = "🧱"; }
+          if (val === 2) { cls += " goal"; icon = "🏠"; }
+          if (r === pr && c === pc) icon = "🧒";
+          return `<div class="${cls}">${icon}</div>`;
+        }).join("")
+      ).join("");
 
-// بدء حلقة الرسم فور تحميل الصفحة
-window.onload = function () {
-    resizeCanvas();
-    gameLoop();
-};
+      openModal(`
+        <span class="modal-tag">مهمة الجيران</span>
+        <h2 class="modal-title">أوصل طبق الإفطار إلى بيت الجار 🏠</h2>
+        <div class="maze-board">${cellsHtml}</div>
+        <div style="display:flex;justify-content:center;gap:8px;margin-top:8px;">
+          <button class="btn secondary" id="mUp">⬆</button>
+          <button class="btn secondary" id="mDown">⬇</button>
+          <button class="btn secondary" id="mLeft">◀</button>
+          <button class="btn secondary" id="mRight">▶</button>
+        </div>
+        <div class="modal-footer" style="margin-top:12px;">
+          <button class="btn secondary" id="mCancel">إغلاق</button>
+        </div>
+      `);
+
+      const move = (dr, dc) => {
+        const nr = pr + dr;
+        const nc = pc + dc;
+        if (nr >= 0 && nr < grid.length && nc >= 0 && nc < grid[0].length && grid[nr][nc] !== 1) {
+          pr = nr;
+          pc = nc;
+          Sound.jump();
+          if (grid[pr][pc] === 2) {
+            closeModal();
+            onComplete();
+          } else {
+            drawMaze();
+          }
+        }
+      };
+
+      document.getElementById("mUp").onclick = () => move(-1, 0);
+      document.getElementById("mDown").onclick = () => move(1, 0);
+      document.getElementById("mLeft").onclick = () => move(0, -1);
+      document.getElementById("mRight").onclick = () => move(0, 1);
+      document.getElementById("mCancel").onclick = closeModal;
+    }
+
+    drawMaze();
+  }
+
+  function openMusaharatiModal(onComplete) {
+    let beats = 0;
+    openModal(`
+      <span class="modal-tag">نداء السحور</span>
+      <h2 class="modal-title">🥁 نقرات المسحراتي قبل الفجر</h2>
+      <p class="modal-body">اضغط على الطبل <strong>4 مرات</strong> لإيقاظ الأهل لتناول السحور المبارك!</p>
+      <div style="text-align:center;margin:14px 0;">
+        <button class="btn" id="btnDrum" style="font-size:20px;padding:14px 26px;border-radius:20px;">
+          🥁 اطرق الطبل (<span id="beatCount">0</span>/4)
+        </button>
+      </div>
+      <div class="modal-footer">
+        <button class="btn secondary" id="btnDrumClose">إغلاق</button>
+      </div>
+    `);
+
+    document.getElementById("btnDrum").onclick = () => {
+      beats += 1;
+      Sound.drum(beats % 2 === 0);
+      const counter = document.getElementById("beatCount");
+      if (counter) counter.textContent = String(beats);
+      if (beats >= 4) {
+        closeModal();
+        onComplete();
+      }
+    };
+    document.getElementById("btnDrumClose").onclick = closeModal;
+  }
+
+  // Stage 6: Ten Nights & Laylat al-Qadr Finale
+  function renderStage6Finale() {
+    world = null;
+    touchControls.classList.remove("visible");
+    miniStage.classList.add("active");
+
+    const keysNeeded = 3;
+    const unlockedAll = state.finaleKeys >= keysNeeded;
+
+    miniStage.innerHTML = `
+      <div class="panel">
+        <h2 class="panel-title">✨ بوابة العشر الأواخر وليلة القدر</h2>
+        <p class="panel-sub">
+          اجمع <strong>3 مفاتيح نورانية</strong> بالإجابة على الأسئلة لفتح بوابة ليلة القدر والحصول على شهادة بطل رمضان!
+        </p>
+
+        <div style="margin-bottom:14px;font-weight:700;color:var(--gold);">
+          المفاتيح النورانية: ${"🗝️".repeat(state.finaleKeys)} (${state.finaleKeys}/${keysNeeded})
+        </div>
+
+        <div class="grid-3" style="margin-bottom:16px;">
+          <button class="btn teal" id="btnKey1" ${state.finaleKeys >= 1 ? "disabled" : ""}>
+            ${state.finaleKeys >= 1 ? "✅ مفتاح القرآن" : "مفتاح القرآن 🗝️"}
+          </button>
+          <button class="btn teal" id="btnKey2" ${state.finaleKeys >= 2 ? "disabled" : ""}>
+            ${state.finaleKeys >= 2 ? "✅ مفتاح الصيام والأخلاق" : "مفتاح الصيام 🗝️"}
+          </button>
+          <button class="btn teal" id="btnKey3" ${state.finaleKeys >= 3 ? "disabled" : ""}>
+            ${state.finaleKeys >= 3 ? "✅ مفتاح ليلة القدر" : "مفتاح ليلة القدر 🗝️"}
+          </button>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn" id="btnOpenQadr" ${unlockedAll ? "" : "disabled style='opacity:0.45;cursor:not-allowed;'"}>
+            فتح بوابة ليلة القدر 🌙 ◀
+          </button>
+        </div>
+      </div>
+    `;
+
+    const takeKey = () => {
+      askQuestion(() => {
+        state.finaleKeys = Math.min(keysNeeded, state.finaleKeys + 1);
+        saveState();
+        updateHUD();
+        renderStage6Finale();
+      }, null, "سؤال مفتاح العشر الأواخر");
+    };
+
+    document.getElementById("btnKey1").onclick = takeKey;
+    document.getElementById("btnKey2").onclick = takeKey;
+    document.getElementById("btnKey3").onclick = takeKey;
+
+    const openBtn = document.getElementById("btnOpenQadr");
+    if (unlockedAll && openBtn) {
+      openBtn.onclick = () => {
+        Sound.win();
+        showInfoCard("laylat_al_qadr", showCertificateModal);
+      };
+    }
+  }
+
+  function showCertificateModal() {
+    const mins = Math.floor(state.elapsedSec / 60);
+    const secs = state.elapsedSec % 60;
+    openModal(`
+      <span class="modal-tag">ختام الرحلة الرمضانية</span>
+      <h2 class="modal-title">🏆 شهادة بطل رمضان الكبرى</h2>
+      <div class="modal-body">
+        <p style="margin-top:0;">
+          مبارك لك إتمام رحلة رمضان مع <strong>أمير المزيني</strong> من مرصد الهلال والقمر وسوق الإفطار وتحدي حارس الصيام وقرية الخير وصولاً إلى ليلة القدر!
+        </p>
+        <div class="quote-box">
+          ⭐ مجموع النجوم: <strong>${state.stars}</strong><br/>
+          🃏 البطاقات المكتشفة: <strong>${state.cardsUnlocked.length} من ${KNOWLEDGE_CARDS.length}</strong><br/>
+          ✅ الإجابات الصحيحة: <strong>${state.correctAnswers}</strong><br/>
+          ⏱️ وقت الرحلة: <strong>${mins} د و ${secs} ث</strong>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn secondary" id="btnCertAlbum">استعراض الألبوم</button>
+        <button class="btn teal" id="btnCertRestart">لعب رحلة جديدة 🔄</button>
+      </div>
+    `);
+
+    document.getElementById("btnCertAlbum").onclick = showAlbumModal;
+    document.getElementById("btnCertRestart").onclick = () => {
+      resetProgress();
+      updateHUD();
+      closeModal();
+      enterStage(1);
+    };
+  }
+
+  // ===================== TOP BAR BUTTONS =====================
+  document.getElementById("btnAlbum").onclick = showAlbumModal;
+  document.getElementById("btnMenu").onclick = showStartMenu;
+  document.getElementById("btnSound").onclick = e => {
+    const on = Sound.toggle();
+    e.currentTarget.textContent = on ? "🔊 الصوت" : "🔇 صامت";
+  };
+
+  // Initial HUD & Welcome
+  updateHUD();
+  showStartMenu();
+})();
 </script>
 </body>
 </html>
