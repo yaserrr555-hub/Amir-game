@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حماية الكرة</title>
+<meta name="claude:search" content="لعبة كرة وحجارة عربية للأطفال: يحرك الطفل المجداف ليمنع الكرة من السقوط، ويكسر الحجارة بالكرة، وتسقط أحيانًا فوانيس تعطيه درعًا يحميه، في ست مراحل تزداد صعوبة.">
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(circle at 50% 0%, #2a1f4a, #120d1f 70%);
+    color: #fff; font-family: Tahoma, Arial, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  }
+  #top { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font-weight: 700; flex-wrap: wrap; justify-content: center; }
+  #info { background: rgba(255,255,255,.1); border: 1px solid rgba(255,209,102,.4); border-radius: 99px; padding: 4px 12px; font-size: 14px; }
+  button {
+    border: 0; border-radius: 12px; padding: 9px 14px;
+    background: linear-gradient(135deg, #ffe08a, #f59e0b);
+    color: #120d1f; font: 700 15px Tahoma, Arial, sans-serif; cursor: pointer;
+  }
+  canvas {
+    width: min(100vw, calc((100dvh - 80px) * 0.5625)); aspect-ratio: 9 / 16;
+    touch-action: none; border-radius: 14px; display: block;
+  }
+  #ov {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(8, 5, 18, .82); z-index: 9; padding: 16px;
+  }
+  .box {
+    background: #1d1733; border: 2px solid #ffd166; border-radius: 18px;
+    padding: 18px; width: min(92vw, 420px); max-height: 88dvh; overflow: auto; text-align: center; line-height: 1.8;
+  }
+  .box h2 { margin: 0 0 8px; color: #ffd166; }
+  .box small { color: #5eead4; display: block; margin-top: 8px; }
+  .box .fact { font-size: 17px; margin: 10px 0; }
+</style>
+</head>
+<body>
+<div id="top">
+  <span id="info"></span>
+  <button id="menu">🗺️ المراحل</button>
+</div>
+<canvas id="c" width="360" height="640"></canvas>
+<div id="ov"></div>
+<script>
+"use strict";
+const W = 360, H = 640;
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+const $ = id => document.getElementById(id);
+
+// ست مراحل: حجارة أكثر، وحجارة صلبة تحتاج ضربتين، وكرة أسرع
+const LEVELS = [
+  { rows: 4, cols: 6, hard: 0.00, speed: 3.2, name: "سهل" },
+  { rows: 5, cols: 6, hard: 0.15, speed: 3.5, name: "سهل" },
+  { rows: 5, cols: 7, hard: 0.25, speed: 3.8, name: "متوسط" },
+  { rows: 6, cols: 7, hard: 0.35, speed: 4.0, name: "متوسط" },
+  { rows: 6, cols: 8, hard: 0.45, speed: 4.3, name: "صعب" },
+  { rows: 7, cols: 8, hard: 0.55, speed: 4.6, name: "صعب جدًا" }
+];
+const FACTS = [
+  { t: "قال ﷺ: «الصيام جُنّة».", s: "متفق عليه" },
+  { t: "قال ﷺ: «من فطّر صائمًا كان له مثل أجره».", s: "رواه الترمذي" },
+  { t: "قال ﷺ: «تسحّروا فإن في السحور بركة».", s: "متفق عليه" },
+  { t: "قال ﷺ: «من قام رمضان إيمانًا واحتسابًا غُفر له ما تقدم من ذنبه».", s: "متفق عليه" },
+  { t: "قال تعالى: ﴿إِنَّا أَنزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ﴾", s: "سورة القدر: 1" },
+  { t: "قال ﷺ: «الكلمة الطيبة صدقة».", s: "متفق عليه" },
+  { t: "قال ﷺ: «ليس الشديد بالصُّرعة، إنما الشديد الذي يملك نفسه عند الغضب».", s: "متفق عليه" }
+];
+
+let lvl = 0, stones = [], ball, paddle, lives = 3, score = 0, launched = false, shield = 0, items = [], trail = [];
+let keyL = false, keyR = false, target = null;
+let done = [], unlocked = 1, usedFacts = [];
+try { unlocked = +(localStorage.getItem("ballUnlocked") || 1); done = JSON.parse(localStorage.getItem("ballDone") || "[]"); usedFacts = JSON.parse(localStorage.getItem("ballFacts") || "[]"); } catch (e) {}
+
+const rnd = n => Math.random() * n | 0;
+const PAD = { w: 96, h: 12, y: H - 70 };
+
+function buildLevel(i) {
+  const L = LEVELS[i];
+  const sw = (W - 24 - (L.cols - 1) * 4) / L.cols;
+  stones = [];
+  for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
+    const hard = Math.random() < L.hard;
+    stones.push({ x: 12 + c * (sw + 4), y: 96 + r * 26, w: sw, h: 22, hp: hard ? 2 : 1, hard, alive: true });
+  }
+  paddle = { x: W / 2 - PAD.w / 2 };
+  resetBall();
+  items = [];
+  shield = 0;
+  lives = 3;
+  launched = false;
+}
+function resetBall() {
+  const L = LEVELS[lvl];
+  ball = { x: paddle.x + PAD.w / 2, y: PAD.y - 10, vx: 0, vy: 0, r: 7, speed: L.speed };
+  trail = [];
+  launched = false;
+}
+function launch() {
+  if (launched) return;
+  const a = (Math.random() * 0.8 - 0.4) - Math.PI / 2;
+  ball.vx = Math.cos(a) * ball.speed;
+  ball.vy = Math.sin(a) * ball.speed;
+  launched = true;
+}
+
+function setLevel(i) {
+  lvl = i;
+  buildLevel(i);
+  updateTop();
+}
+function updateTop() {
+  $("info").textContent = "المرحلة " + (lvl + 1) + "/" + LEVELS.length + "  · " + LEVELS[lvl].name + "   ❤️ " + lives + "   ⭐ " + score;
+}
+
+// ---------- الفيزياء ----------
+function update() {
+  if (keyL) { paddle.x -= 7; target = null; }
+  if (keyR) { paddle.x += 7; target = null; }
+  if (target !== null) paddle.x += (target - paddle.x) * 0.35;
+  paddle.x = Math.max(0, Math.min(W - PAD.w, paddle.x));
+  if (!launched) {
+    ball.x = paddle.x + PAD.w / 2;
+    ball.y = PAD.y - ball.r - 1;
+    return;
+  }
+  trail.push([ball.x, ball.y]);
+  if (trail.length > 6) trail.shift();
+  ball.x += ball.vx;
+  ball.y += ball.vy;
+
+  if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); }
+  if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); }
+  if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); }
+
+  // المجداف
+  if (ball.vy > 0 && ball.y + ball.r >= PAD.y && ball.y - ball.r <= PAD.y + PAD.h &&
+      ball.x >= paddle.x - ball.r && ball.x <= paddle.x + PAD.w + ball.r) {
+    const off = (ball.x - (paddle.x + PAD.w / 2)) / (PAD.w / 2);
+    const a = -Math.PI / 2 + off * 1.0;
+    ball.vx = Math.cos(a) * ball.speed;
+    ball.vy = Math.sin(a) * ball.speed;
+    ball.y = PAD.y - ball.r;
+  }
+
+  // الحجارة
+  for (const s of stones) {
+    if (!s.alive) continue;
+    const nx = Math.max(s.x, Math.min(ball.x, s.x + s.w));
+    const ny = Math.max(s.y, Math.min(ball.y, s.y + s.h));
+    const dx = ball.x - nx, dy = ball.y - ny;
+    if (dx * dx + dy * dy <= ball.r * ball.r) {
+      if (Math.abs(dx) > Math.abs(dy)) ball.vx = -ball.vx; else ball.vy = -ball.vy;
+      s.hp--;
+      if (s.hp <= 0) {
+        s.alive = false;
+        score += s.hard ? 20 : 10;
+        if (Math.random() < 0.12) items.push({ x: s.x + s.w / 2, y: s.y + s.h, vy: 2 });
+      }
+      updateTop();
+      break;
+    }
+  }
+
+  // الفوانيس الساقطة تعطي درعًا
+  for (const it of items) {
+    it.y += it.vy;
+    if (it.y + 8 >= PAD.y && it.y <= PAD.y + PAD.h && it.x >= paddle.x && it.x <= paddle.x + PAD.w) {
+      shield = 1;
+      it.caught = true;
+      score += 5;
+      updateTop();
+    }
+  }
+  items = items.filter(it => !it.caught && it.y < H);
+
+  // السقوط
+  if (ball.y - ball.r > H) {
+    if (shield > 0) {
+      shield = 0;
+      ball.y = PAD.y - ball.r - 2;
+      ball.vy = -Math.abs(ball.vy);
+    } else {
+      lives--;
+      updateTop();
+      if (lives <= 0) return gameOver();
+      resetBall();
+    }
+  }
+
+  if (stones.every(s => !s.alive)) levelClear();
+}
+
+// ---------- الرسم ----------
+function drawStone(s) {
+  const base = s.hard ? (s.hp > 1 ? "#6b7280" : "#8b93a1") : "#c08457";
+  const edge = s.hard ? "#374151" : "#7a4a25";
+  ctx.fillStyle = edge;
+  ctx.fillRect(s.x, s.y, s.w, s.h);
+  ctx.fillStyle = base;
+  ctx.fillRect(s.x + 1, s.y + 1, s.w - 2, s.h - 3);
+  ctx.fillStyle = "rgba(255,255,255,.18)";
+  ctx.fillRect(s.x + 2, s.y + 2, s.w - 4, 3);
+  if (s.hard && s.hp === 1) {
+    ctx.strokeStyle = "#1f2937";
+    ctx.beginPath();
+    ctx.moveTo(s.x + s.w * .3, s.y + 2);
+    ctx.lineTo(s.x + s.w * .5, s.y + s.h - 3);
+    ctx.lineTo(s.x + s.w * .7, s.y + 3);
+    ctx.stroke();
+  }
+}
+function render() {
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#0b1a3a");
+  bg.addColorStop(1, "#2a1f4a");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#fde68a";
+  ctx.beginPath(); ctx.arc(320, 50, 14, 0, 7); ctx.fill();
+  for (const s of stones) if (s.alive) drawStone(s);
+  // الدرع (الحافة الذهبية)
+  if (shield > 0) {
+    ctx.fillStyle = "rgba(253,224,71,.5)";
+    ctx.fillRect(0, H - 6, W, 4);
+  }
+  // المجداف
+  ctx.fillStyle = "#b45309";
+  ctx.beginPath(); ctx.roundRect(paddle.x, PAD.y, PAD.w, PAD.h, 6); ctx.fill();
+  ctx.fillStyle = "#fbbf24";
+  ctx.fillRect(paddle.x + 6, PAD.y + 3, PAD.w - 12, 3);
+  // الفوانيس
+  for (const it of items) {
+    ctx.fillStyle = "#e8a317";
+    ctx.beginPath(); ctx.arc(it.x, it.y, 8, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,209,102,.25)";
+    ctx.beginPath(); ctx.arc(it.x, it.y, 14, 0, 7); ctx.fill();
+  }
+  // أثر الكرة والكرة
+  trail.forEach(([x, y], i) => {
+    ctx.fillStyle = `rgba(255,209,102,${i / trail.length * .35})`;
+    ctx.beginPath(); ctx.arc(x, y, ball.r * i / trail.length, 0, 7); ctx.fill();
+  });
+  ctx.fillStyle = "#fff7d6";
+  ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, 7); ctx.fill();
+  if (!launched) {
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "bold 16px Tahoma";
+    ctx.textAlign = "center";
+    ctx.fillText("👆", W / 2, H - 110);
+  }
+  requestAnimationFrame(render);
+}
+function loop() {
+  if (!$("ov").style.display || $("ov").style.display === "none") update();
+  setTimeout(loop, 16);
+}
+
+// ---------- اللمس والمفاتيح ----------
+function toX(e) {
+  const r = cv.getBoundingClientRect();
+  return (e.clientX - r.left) * W / r.width;
+}
+cv.addEventListener("pointerdown", e => {
+  if ($("ov").style.display === "flex") return;
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  target = toX(e) - PAD.w / 2;
+  launch();
+});
+cv.addEventListener("pointermove", e => {
+  if ($("ov").style.display === "flex") return;
+  if (e.buttons || e.pointerType !== "mouse") target = toX(e) - PAD.w / 2;
+});
+cv.addEventListener("pointerup", () => { /* المجداف يبقى في آخر مكان وصل إليه الإصبع */ });
+addEventListener("keydown", e => {
+  if (e.code === "ArrowLeft") { keyL = true; target = null; }
+  if (e.code === "ArrowRight") { keyR = true; target = null; }
+  if (e.code === "Space") { e.preventDefault(); launch(); }
+});
+addEventListener("keyup", e => {
+  if (e.code === "ArrowLeft") keyL = false;
+  if (e.code === "ArrowRight") keyR = false;
+});
+
+// ---------- المراحل والنوافذ ----------
+function nextFact() {
+  let pool = FACTS.map((f, i) => i).filter(i => !usedFacts.includes(i));
+  if (!pool.length) { usedFacts = []; pool = FACTS.map((f, i) => i); }
+  const i = pool[rnd(pool.length)];
+  usedFacts.push(i);
+  try { localStorage.setItem("ballFacts", JSON.stringify(usedFacts)); } catch (e) {}
+  return FACTS[i];
+}
+function showOverlay(html) {
+  $("ov").innerHTML = '<div class="box">' + html + "</div>";
+  $("ov").style.display = "flex";
+}
+function hideOverlay() { $("ov").style.display = "none"; }
+function startLevel(i) { hideOverlay(); setLevel(i); }
+function levelClear() {
+  if (!done.includes(lvl)) done.push(lvl);
+  unlocked = Math.min(LEVELS.length, Math.max(unlocked, lvl + 2));
+  try {
+    localStorage.setItem("ballDone", JSON.stringify(done));
+    localStorage.setItem("ballUnlocked", String(unlocked));
+  } catch (e) {}
+  launched = false;
+  const f = nextFact();
+  if (lvl + 1 >= LEVELS.length) {
+    showOverlay(`<h2>🏆 حميت الكرة في كل المراحل!</h2><p>⭐ النجوم: <b>${score}</b></p>
+      <div class="fact">${f.t}</div><small>${f.s}</small>
+      <button onclick="showMenu()">🗺️ المراحل</button>`);
+  } else {
+    showOverlay(`<h2>✅ اكتملت المرحلة ${lvl + 1}</h2>
+      <div class="fact">${f.t}</div><small>${f.s}</small>
+      <button onclick="startLevel(${lvl + 1})">المرحلة التالية ▶</button>
+      <button onclick="showMenu()">🗺️ المراحل</button>`);
+  }
+}
+function gameOver() {
+  showOverlay(`<h2>انتهت المحاولات</h2><p>لا بأس، كل بطل يحاول من جديد.</p>
+    <button onclick="startLevel(${lvl})">أعد المرحلة 🔄</button>`);
+}
+function showMenu() {
+  let btns = "";
+  for (let i = 0; i < LEVELS.length; i++) {
+    const open = i < unlocked;
+    btns += `<button ${open ? `onclick="startLevel(${i})"` : "disabled"}>${done.includes(i) ? "✅ " : ""}${i + 1}<div style="font-size:12px">${LEVELS[i].name}</div></button>`;
+  }
+  showOverlay(`<h2>🗺️ اختر المرحلة</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${btns}</div>`);
+}
+$("menu").addEventListener("click", showMenu);
+
+// البداية
+setLevel(0);
+showMenu();
+requestAnimationFrame(render);
+loop();
+</script>
+</body>
+</html>
